@@ -27,7 +27,7 @@ namespace CustomSpawns
 
     public class Main : MBSubModuleBase
     {
-        public static string ModuleName = "CustomSpawns";
+        public static string ModuleName = "CustomSpawnsStable";
 
         #region Dependencies
         private IFactionDiplomacyProvider _constantWarFactionDiplomacyProvider;
@@ -82,8 +82,11 @@ namespace CustomSpawns
             _saveInitialiser = new SaveInitialiser();
             _messageBoxService = new MessageBoxService();
             _subModService = new SubModService(_messageBoxService);
+            _subModService.ClearCache();
             _configLoader = new ConfigLoader(_subModService, _messageBoxService);
             _modDebug = new ModDebug(_configLoader);
+            _partySizeCalculatedSubject = new PartySizeCalculatedSubject();
+            _partySizeCalculatedSubject.ClearObservers();
             _diplomacyDataReader = new (_subModService, _messageBoxService);
             _nameSignifierDataReader = new (_subModService, _messageBoxService);
             _spawnDataReader = new (_subModService, _messageBoxService);
@@ -100,27 +103,26 @@ namespace CustomSpawns
             _dialogueConsequenceInterpretor = new DialogueConsequenceInterpretor(_constantWarFactionDiplomacyProvider, _messageBoxService);
             _dialogueConditionInterpretor = new DialogueConditionInterpretor(_spawnDao);
             _hourlyPatrolAroundSpawnBehaviour = new HourlyPatrolAroundSpawnBehaviour(_messageBoxService, _modDebug);
-            _attackClosestIfIdleForADayBehaviour = new AttackClosestIfIdleForADayBehaviour(_modDebug);
-            _patrolAroundClosestLestInterruptedAndSwitchBehaviour = new PatrolAroundClosestLestInterruptedAndSwitchBehaviour(_modDebug);
+            _attackClosestIfIdleForADayBehaviour = new AttackClosestIfIdleForADayBehaviour(_modDebug, _messageBoxService);
+            _patrolAroundClosestLestInterruptedAndSwitchBehaviour = new PatrolAroundClosestLestInterruptedAndSwitchBehaviour(_modDebug, _messageBoxService);
             _dialogueDataReader = new DialogueDataReader(_subModService, _messageBoxService);
             _dialogueDtoAdapter = new DialogueDtoAdapter(_dialogueConsequenceInterpretor, _dialogueConditionInterpretor);
             _dialogueDao = new DialogueDao(_dialogueDataReader, _dialogueDtoAdapter, _messageBoxService);
-            _customSpawnsDialogueBehaviour = new CustomSpawnsDialogueBehaviour(_dialogueDao);
+            _customSpawnsDialogueBehaviour = new CustomSpawnsDialogueBehaviour(_dialogueDao, _messageBoxService);
             _rewardDataReader = new RewardDataReader(_subModService, _messageBoxService);
             _rewardDao = new RewardDao(_rewardDataReader);
-            _spawnRewardBehaviour = new SpawnRewardBehaviour(_rewardDao, _modDebug);
-            _mobilePartyTrackingBehaviour = new MobilePartyTrackingBehaviour(_saveInitialiser, _modDebug);
-            _dynamicSpawnData = new (_spawnDao, _saveInitialiser);
+            _spawnRewardBehaviour = new SpawnRewardBehaviour(_rewardDao, _modDebug, _messageBoxService);
+            _mobilePartyTrackingBehaviour = new MobilePartyTrackingBehaviour(_saveInitialiser, _modDebug, _messageBoxService);
+            _dynamicSpawnData = new (_spawnDao, _saveInitialiser, _messageBoxService);
             _devestationMetricData = new DevestationMetricData(_mobilePartyTrackingBehaviour, _campaignDataConfigLoader, _saveInitialiser, _messageBoxService, _modDebug);
             _dailyLogger = new DailyLogger(_devestationMetricData, _dynamicSpawnData, _campaignDataConfigLoader,
                 _messageBoxService, _spawnDao);
             NonMercenaryCustomSpawnsFactionsProvider nonMercenaryCustomSpawnsFactionsProvider =
                 new NonMercenaryCustomSpawnsFactionsProvider(_diplomacyDataReader);
             _customSpawnsDiplomacyModel = new CustomSpawnsDiplomacyModel(campaignGameStarter.GetModel<DiplomacyModel>(), _customSpawnsDiplomacyProvider, _dailyLogger, nonMercenaryCustomSpawnsFactionsProvider);
-            _partySizeCalculatedSubject = new PartySizeCalculatedSubject();
             _spawnBehaviour = new SpawnBehaviour(_spawner, _spawnDao, _dynamicSpawnData, _saveInitialiser, _devestationMetricData, _configLoader, _messageBoxService, _dailyLogger, _modDebug, _partySizeCalculatedSubject);
             _patchManager = new PatchManager(_spawnDao, _configLoader, _messageBoxService, _partySizeCalculatedSubject);
-            _safePassageBehaviour = new SafePassageBehaviour(_spawnDao);
+            _safePassageBehaviour = new SafePassageBehaviour(_spawnDao, _messageBoxService);
             _spawnCheats = new SpawnCheats(_spawner, _spawnDao);
         }
         #endregion

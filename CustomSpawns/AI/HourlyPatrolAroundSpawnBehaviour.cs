@@ -23,7 +23,8 @@ namespace CustomSpawns.AI
         public override void RegisterEvents()
         {
             AIManager.HourlyPatrolAroundSpawn = this;
-            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, HourlyPatrolTick);
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this,
+                () => SafeCallWrapper.SafeCall(HourlyPatrolTick, "HourlyPatrolAroundSpawnBehaviour.HourlyPatrolTick", _messageBoxService));
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -40,7 +41,7 @@ namespace CustomSpawns.AI
                 {
                     //ded or for some reason settlement dead
                     toRemove.Add(patroller);
-                    return;
+                    continue;
                 }
                 bool isPreOccupied = patroller.patrollerParty.DefaultBehavior == AiBehavior.EngageParty || patroller.patrollerParty.DefaultBehavior == AiBehavior.GoAroundParty ||
                      patroller.patrollerParty.DefaultBehavior == AiBehavior.JoinParty || patroller.patrollerParty.DefaultBehavior == AiBehavior.FleeToPoint;

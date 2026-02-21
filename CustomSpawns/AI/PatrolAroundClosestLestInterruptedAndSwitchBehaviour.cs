@@ -11,15 +11,18 @@ namespace CustomSpawns.AI
     public class PatrolAroundClosestLestInterruptedAndSwitchBehaviour: CampaignBehaviorBase, IAIBehaviour
     {
         private readonly ModDebug _modDebug;
+        private readonly MessageBoxService _messageBoxService;
 
-        public PatrolAroundClosestLestInterruptedAndSwitchBehaviour(ModDebug modDebug)
+        public PatrolAroundClosestLestInterruptedAndSwitchBehaviour(ModDebug modDebug, MessageBoxService messageBoxService)
         {
             _modDebug = modDebug;
+            _messageBoxService = messageBoxService;
         }
 
         public override void RegisterEvents()
         {
-            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, HourlyAI);
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this,
+                () => SafeCallWrapper.SafeCall(HourlyAI, "PatrolAroundClosestLestInterruptedAndSwitchBehaviour.HourlyAI", _messageBoxService));
             AIManager.PatrolAroundClosestLestInterruptedAndSwitchBehaviour = this;
         }
 

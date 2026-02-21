@@ -12,7 +12,7 @@ namespace CustomSpawns.Spawn
 {
     public class BanditPartySpawnFactory : MobilePartySpawnFactory
     {
-        protected override MobileParty CreateParty(Settlement spawnedSettlement, Clan clan,
+        protected override MobileParty? CreateParty(Settlement spawnedSettlement, Clan clan,
             PartyTemplateObject templateObject, TextObject partyName)
         {
             MobileParty party = BanditPartyComponent.CreateBanditParty(templateObject.StringId + "_" + 1, clan,

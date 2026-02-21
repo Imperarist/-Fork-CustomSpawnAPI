@@ -13,13 +13,15 @@ namespace CustomSpawns.Spawn
     public class DynamicSpawnData : CampaignBehaviorBase
     {
         private readonly SpawnDao _spawnDao;
+        private readonly MessageBoxService _messageBoxService;
         private readonly Dictionary<MobileParty, CsPartyData> _dynamicSpawnData;
         private ISet<string> _spawnPartyTemplateIds;
         private ISet<string> _spawnSubPartyTemplateIds;
 
-        public DynamicSpawnData(SpawnDao spawnDao, SaveInitialiser saveInitialiser)
+        public DynamicSpawnData(SpawnDao spawnDao, SaveInitialiser saveInitialiser, MessageBoxService messageBoxService)
         {
             _spawnDao = spawnDao;
+            _messageBoxService = messageBoxService;
             _dynamicSpawnData = new ();
             _spawnPartyTemplateIds = new HashSet<string>();
             _spawnSubPartyTemplateIds = new HashSet<string>();
@@ -28,9 +30,12 @@ namespace CustomSpawns.Spawn
         
         public override void RegisterEvents()
         {
-            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, OnMobilePartyCreated);
-            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, OnMobilePartyDestroyed);
-            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, HourlyMobilePartyUpdate);
+            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this,
+                (mb) => SafeCallWrapper.SafeCall(OnMobilePartyCreated, mb, "DynamicSpawnData.OnMobilePartyCreated", _messageBoxService));
+            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this,
+                (mb, pb) => SafeCallWrapper.SafeCall(OnMobilePartyDestroyed, mb, pb, "DynamicSpawnData.OnMobilePartyDestroyed", _messageBoxService));
+            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this,
+                (mb) => SafeCallWrapper.SafeCall(HourlyMobilePartyUpdate, mb, "DynamicSpawnData.HourlyMobilePartyUpdate", _messageBoxService));
         }
 
         public override void SyncData(IDataStore dataStore) { }
@@ -42,7 +47,7 @@ namespace CustomSpawns.Spawn
             foreach (MobileParty mb in MobileParty.All)
             {
                 if (mb == null)
-                    return;
+                    continue;
                 AddCustomSpawn(mb);
             }
         }

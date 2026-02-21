@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using CustomSpawns.Data.Dao;
 using CustomSpawns.Data.Dto;
+using CustomSpawns.Utils;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.BarterSystem;
 using TaleWorlds.CampaignSystem.BarterSystem.Barterables;
@@ -11,15 +12,18 @@ namespace CustomSpawns.AI.Barterables
     public class SafePassageBehaviour : CampaignBehaviorBase
     {
         private SpawnDao _spawnDao;
+        private readonly MessageBoxService _messageBoxService;
 
-        public SafePassageBehaviour(SpawnDao spawnDao)
+        public SafePassageBehaviour(SpawnDao spawnDao, MessageBoxService messageBoxService)
         {
             _spawnDao = spawnDao;
+            _messageBoxService = messageBoxService;
         }
-        
+
         public override void RegisterEvents()
         {
-            CampaignEvents.BarterablesRequested.AddNonSerializedListener(this, SwapSafePassageImplementation);
+            CampaignEvents.BarterablesRequested.AddNonSerializedListener(this,
+                (bd) => SafeCallWrapper.SafeCall(SwapSafePassageImplementation, bd, "SafePassageBehaviour.SwapSafePassageImplementation", _messageBoxService));
         }
 
         private void SwapSafePassageImplementation(BarterData barterData)

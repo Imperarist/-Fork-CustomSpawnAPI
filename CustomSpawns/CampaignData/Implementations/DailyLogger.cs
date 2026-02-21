@@ -66,11 +66,16 @@ namespace CustomSpawns.CampaignData.Implementations
 
         public override void RegisterEvents()
         {
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnAfterDailyTick);
-            CampaignEvents.WarDeclared.AddNonSerializedListener(this, OnWarDeclared);
-            CampaignEvents.MakePeace.AddNonSerializedListener(this, OnPeaceMade);
-            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, ClanChangedKingdom);
-            CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OnSettlementChange);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,
+                () => SafeCallWrapper.SafeCall(OnAfterDailyTick, "DailyLogger.OnAfterDailyTick", _messageBoxService));
+            CampaignEvents.WarDeclared.AddNonSerializedListener(this,
+                (f1, f2, r) => { try { OnWarDeclared(f1, f2, r); } catch (System.Exception e) { _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "DailyLogger.OnWarDeclared"); } });
+            CampaignEvents.MakePeace.AddNonSerializedListener(this,
+                (f1, f2, r) => { try { OnPeaceMade(f1, f2, r); } catch (System.Exception e) { _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "DailyLogger.OnPeaceMade"); } });
+            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this,
+                (c, k1, k2, d, b) => { try { ClanChangedKingdom(c, k1, k2, d, b); } catch (System.Exception e) { _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "DailyLogger.ClanChangedKingdom"); } });
+            CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this,
+                (s, b, n, o, h, d) => { try { OnSettlementChange(s, b, n, o, h, d); } catch (System.Exception e) { _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "DailyLogger.OnSettlementChange"); } });
         }
 
         public override void SyncData(IDataStore dataStore) { }

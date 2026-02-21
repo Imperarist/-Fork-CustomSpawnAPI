@@ -9,18 +9,23 @@ namespace CustomSpawns.UtilityBehaviours
     public class MobilePartyTrackingBehaviour: CampaignBehaviorBase
     {
         private readonly ModDebug _modDebug;
+        private readonly MessageBoxService _messageBoxService;
 
-        public MobilePartyTrackingBehaviour(SaveInitialiser saveInitialiser, ModDebug modDebug)
+        public MobilePartyTrackingBehaviour(SaveInitialiser saveInitialiser, ModDebug modDebug, MessageBoxService messageBoxService)
         {
             _modDebug = modDebug;
+            _messageBoxService = messageBoxService;
             saveInitialiser.RunCallbackOnFirstCampaignTick(OnGameStart);
         }
-        
+
         public override void RegisterEvents()
         {
-            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, OnMobilePartyHourlyTick);
-            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, OnMobilePartyDestroyed);
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, LateDailyTick);
+            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this,
+                (mb) => SafeCallWrapper.SafeCall(OnMobilePartyHourlyTick, mb, "MobilePartyTrackingBehaviour.OnMobilePartyHourlyTick", _messageBoxService));
+            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this,
+                (mb, pb) => SafeCallWrapper.SafeCall(OnMobilePartyDestroyed, mb, pb, "MobilePartyTrackingBehaviour.OnMobilePartyDestroyed", _messageBoxService));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,
+                () => SafeCallWrapper.SafeCall(LateDailyTick, "MobilePartyTrackingBehaviour.LateDailyTick", _messageBoxService));
         }
 
         public override void SyncData(IDataStore dataStore) //maybe make this work between loads too? it is just a daily event tho.

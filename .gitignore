@@ -89,3 +89,9 @@ ipch/
 
 # Rider
 .idea/
+
+# Claude Code
+.claude/
+
+# MOD build output
+MOD_PACKAGE/

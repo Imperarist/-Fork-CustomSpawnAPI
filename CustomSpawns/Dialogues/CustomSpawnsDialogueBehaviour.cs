@@ -1,26 +1,31 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using CustomSpawns.Data.Dao;
 using CustomSpawns.Data.Dto;
 using CustomSpawns.Dialogues.DialogueAlgebra;
+using CustomSpawns.Utils;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Conversation;
 using TaleWorlds.CampaignSystem.Encounters;
 
 namespace CustomSpawns.Dialogues
 {
-    //TODO Improve upon delegate logic. add more options. 
+    //TODO Improve upon delegate logic. add more options.
     public class CustomSpawnsDialogueBehaviour : CampaignBehaviorBase
     {
         private readonly DialogueDao _dialogueDao;
+        private readonly MessageBoxService _messageBoxService;
 
-        public CustomSpawnsDialogueBehaviour(DialogueDao dialogueDao)
+        public CustomSpawnsDialogueBehaviour(DialogueDao dialogueDao, MessageBoxService messageBoxService)
         {
             _dialogueDao = dialogueDao;
+            _messageBoxService = messageBoxService;
         }
-        
+
         public override void RegisterEvents()
         {
-            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, AddCustomDialogues);
+            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this,
+                (starter) => SafeCallWrapper.SafeCall(AddCustomDialogues, starter, "CustomSpawnsDialogueBehaviour.AddCustomDialogues", _messageBoxService));
             DialogueManager.CustomSpawnsDialogueBehaviour = this;
         }
 
@@ -91,7 +96,7 @@ namespace CustomSpawns.Dialogues
                     d.Text,
                     cond,
                     conseq,
-                    int.MaxValue
+                    200
                     );
             }
             else
@@ -102,7 +107,7 @@ namespace CustomSpawns.Dialogues
                     d.Text,
                     cond,
                     conseq,
-                    int.MaxValue
+                    200
                     );
             }
 
@@ -126,12 +131,27 @@ namespace CustomSpawns.Dialogues
 
         private bool EvalulateDialogueCondition(DialogueCondition condition)
         {
-            return condition.ConditionEvaluator(CurrentDialogueParam);
+            try
+            {
+                return condition.ConditionEvaluator(CurrentDialogueParam);
+            }
+            catch (System.Exception e)
+            {
+                _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "CustomSpawnsDialogueBehaviour.EvalulateDialogueCondition");
+                return false;
+            }
         }
 
         private void ExecuteDialogueConsequence(DialogueConsequence consequence)
         {
-            consequence.ConsequenceExecutor(CurrentDialogueParam);
+            try
+            {
+                consequence.ConsequenceExecutor(CurrentDialogueParam);
+            }
+            catch (System.Exception e)
+            {
+                _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "CustomSpawnsDialogueBehaviour.ExecuteDialogueConsequence");
+            }
         }
     }
 }

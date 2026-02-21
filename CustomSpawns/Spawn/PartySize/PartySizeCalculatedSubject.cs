@@ -30,6 +30,15 @@ namespace CustomSpawns.Spawn.PartySize
         }
 
         /**
+         * Clears all registered observers. Called on new game initialization to prevent
+         * accumulation of stale observers across game sessions (static list).
+         */
+        public void ClearObservers()
+        {
+            Observers.Clear();
+        }
+
+        /**
          * Notifies all registered observers that the party size limit has been calculated.
          * @param mobileParty the mobile party for which the party size limit has been calculated
          * @param explainedPartySizeLimit the party size limit that has been calculated

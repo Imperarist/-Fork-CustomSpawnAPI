@@ -209,9 +209,19 @@ namespace CustomSpawns.Utils
         }
 
 
-        public static string IsolateMobilePartyStringID(MobileParty mobileParty)
+        public static string IsolateMobilePartyStringID(MobileParty? mobileParty)
         {
+            if (mobileParty == null)
+            {
+                return string.Empty;
+            }
+
             var str = mobileParty.StringId;
+            if (string.IsNullOrEmpty(str))
+            {
+                return string.Empty;
+            }
+
             if (str.Contains('_'))
             {
                 return str.Substring(0, str.LastIndexOf('_'));

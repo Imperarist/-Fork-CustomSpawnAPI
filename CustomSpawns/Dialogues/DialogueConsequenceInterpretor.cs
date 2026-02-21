@@ -266,6 +266,11 @@ namespace CustomSpawns.Dialogues
                 return;
             }
 
+            if (MobileParty.ConversationParty?.Party == null)
+            {
+                return;
+            }
+
             BeHostileAction.ApplyEncounterHostileAction(PartyBase.MainParty, MobileParty.ConversationParty.Party);
         }
 
@@ -282,7 +287,7 @@ namespace CustomSpawns.Dialogues
         }
 
         [DialogueConsequenceImplementorAttribute("Peace")]
-        private static void declare_peace_consequence_delegate()
+        private static void declare_peace_consequence_delegate(DialogueParams param)
         {
             PartyBase encounteredParty = PlayerEncounter.EncounteredParty;
 
@@ -305,8 +310,14 @@ namespace CustomSpawns.Dialogues
             }
             else if (isPlayer == "false")
             {   //Interestingly, PlayerEncounter.EnemySurrender = true; results in a null reference crash.
+                if (param.AdversaryParty == null || param.PlayerParty == null)
+                {
+                    _messageBoxService.ShowMessage("CustomSpawns: Cannot execute Surrender consequence - adversary or player party is null.");
+                    return;
+                }
+
                 param.PlayerParty.Party.AddPrisoners(param.AdversaryParty.Party.MemberRoster);
-                
+
                 DestroyPartyAction.Apply(param.PlayerParty.Party, param.AdversaryParty);
                 UX.ShowMessage(new TextObject("{=SpawnAPIMsg001}You have taken your enemies prisoner.").ToString(), TaleWorlds.Library.Colors.Green);
                 end_conversation_consequence_delegate(param);

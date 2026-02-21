@@ -19,28 +19,37 @@ namespace CustomSpawns.RewardSystem
         private readonly Random _random;
         private readonly RewardDao _rewardDao;
         private readonly ModDebug _modDebug;
+        private readonly MessageBoxService _messageBoxService;
 
-        public SpawnRewardBehaviour(RewardDao rewardDao, ModDebug modDebug)
+        public SpawnRewardBehaviour(RewardDao rewardDao, ModDebug modDebug, MessageBoxService messageBoxService)
         {
             _rewardDao = rewardDao;
             _modDebug = modDebug;
+            _messageBoxService = messageBoxService;
             _random = new Random();
         }
-        
+
         public override void RegisterEvents()
         {
             CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this,
             mapEvent =>
             {
-                if (mapEvent.GetLeaderParty(BattleSideEnum.Attacker).Id == PlayerPartyId &&
-                    mapEvent.WinningSide == BattleSideEnum.Attacker)
+                try
                 {
-                    CalculateReward(mapEvent.DefenderSide.Parties, mapEvent.AttackerSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
+                    if (mapEvent.GetLeaderParty(BattleSideEnum.Attacker).Id == PlayerPartyId &&
+                        mapEvent.WinningSide == BattleSideEnum.Attacker)
+                    {
+                        CalculateReward(mapEvent.DefenderSide.Parties, mapEvent.AttackerSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
+                    }
+                    else if (mapEvent.GetLeaderParty(BattleSideEnum.Defender).Id == PlayerPartyId &&
+                             mapEvent.WinningSide == BattleSideEnum.Defender)
+                    {
+                        CalculateReward(mapEvent.AttackerSide.Parties, mapEvent.DefenderSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
+                    }
                 }
-                else if (mapEvent.GetLeaderParty(BattleSideEnum.Defender).Id == PlayerPartyId &&
-                         mapEvent.WinningSide == BattleSideEnum.Defender)
+                catch (System.Exception e)
                 {
-                    CalculateReward(mapEvent.AttackerSide.Parties, mapEvent.DefenderSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
+                    _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "SpawnRewardBehaviour.OnPlayerBattleEnd");
                 }
             });
         }

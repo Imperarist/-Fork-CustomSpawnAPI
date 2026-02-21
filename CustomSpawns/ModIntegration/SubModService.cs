@@ -15,7 +15,12 @@ namespace CustomSpawns.ModIntegration
         {
             _messageBoxService = messageBoxService;
         }
-        
+
+        public void ClearCache()
+        {
+            _cachedSubMods = null;
+        }
+
         public List<SubMod> GetAllLoadedSubMods()
         {
             if (_cachedSubMods != null)

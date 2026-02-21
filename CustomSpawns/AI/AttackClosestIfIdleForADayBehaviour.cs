@@ -11,16 +11,19 @@ namespace CustomSpawns.AI
     public class AttackClosestIfIdleForADayBehaviour : CampaignBehaviorBase, IAIBehaviour
     {
         private readonly ModDebug _modDebug;
+        private readonly MessageBoxService _messageBoxService;
 
-        public AttackClosestIfIdleForADayBehaviour(ModDebug modDebug)
+        public AttackClosestIfIdleForADayBehaviour(ModDebug modDebug, MessageBoxService messageBoxService)
         {
             _modDebug = modDebug;
+            _messageBoxService = messageBoxService;
         }
-        
+
         public override void RegisterEvents()
         {
             AIManager.AttackClosestIfIdleForADayBehaviour = this;
-            CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this, DailyCheckBehaviour);
+            CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this,
+                (mb) => SafeCallWrapper.SafeCall(DailyCheckBehaviour, mb, "AttackClosestIfIdleForADayBehaviour.DailyCheckBehaviour", _messageBoxService));
         }
 
         public override void SyncData(IDataStore dataStore)

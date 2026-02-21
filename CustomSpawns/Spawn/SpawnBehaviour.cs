@@ -84,11 +84,16 @@ namespace CustomSpawns.Spawn
 
         public override void RegisterEvents()
         {
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, DailyBehaviour);
-            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, HourlyBehaviour);
-            CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this, ReplenishPartyFood);
-            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, OnPartyCreated);
-            CampaignEvents.OnPartyRemovedEvent.AddNonSerializedListener(this, OnPartyRemoved);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,
+                () => SafeCallWrapper.SafeCall(DailyBehaviour, "SpawnBehaviour.DailyBehaviour", _messageBoxService));
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this,
+                () => SafeCallWrapper.SafeCall(HourlyBehaviour, "SpawnBehaviour.HourlyBehaviour", _messageBoxService));
+            CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this,
+                (mb) => SafeCallWrapper.SafeCall(ReplenishPartyFood, mb, "SpawnBehaviour.ReplenishPartyFood", _messageBoxService));
+            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this,
+                (mb) => SafeCallWrapper.SafeCall(OnPartyCreated, mb, "SpawnBehaviour.OnPartyCreated", _messageBoxService));
+            CampaignEvents.OnPartyRemovedEvent.AddNonSerializedListener(this,
+                (pb) => SafeCallWrapper.SafeCall(OnPartyRemoved, pb, "SpawnBehaviour.OnPartyRemoved", _messageBoxService));
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -183,10 +188,17 @@ namespace CustomSpawns.Spawn
         
         private float ComputeChanceSpawn(SpawnDto spawn)
         {
+            if (spawn?.PartyTemplate == null)
+                return 0f;
+
+            if (!_numberOfSpawns.ContainsKey(spawn.PartyTemplate.StringId))
+                _numberOfSpawns[spawn.PartyTemplate.StringId] = 0;
+
             float devestationLerp = _devestationMetricData.GetDevestationLerp();
-                
-            float baseChance = 
-                spawn.ChanceOfSpawn + spawn.ChanceInverseConstant * (spawn.MaximumOnMap - _numberOfSpawns[spawn.PartyTemplate.StringId]) / spawn.MaximumOnMap + spawn.DevestationLinearMultiplier * devestationLerp;
+
+            int maxOnMap = spawn.MaximumOnMap > 0 ? spawn.MaximumOnMap : 1;
+            float baseChance =
+                spawn.ChanceOfSpawn + spawn.ChanceInverseConstant * (maxOnMap - _numberOfSpawns[spawn.PartyTemplate.StringId]) / maxOnMap + spawn.DevestationLinearMultiplier * devestationLerp;
 
             float dynamicCoeff = 1;
 
@@ -206,6 +218,12 @@ namespace CustomSpawns.Spawn
                 IList<SpawnDto> spawns = _spawnDao.FindAll();
                 foreach (SpawnDto spawn in spawns)
                 {
+                    if (spawn?.PartyTemplate == null)
+                        continue;
+
+                    if (!_numberOfSpawns.ContainsKey(spawn.PartyTemplate.StringId))
+                        _numberOfSpawns[spawn.PartyTemplate.StringId] = 0;
+
                     for (int i = 0; i < spawn.RepeatSpawnRolls; i++)
                     {
                         if (_numberOfSpawns[spawn.PartyTemplate.StringId] <= spawn.MaximumOnMap && (spawn.MinimumNumberOfDaysUntilSpawn < (int)Math.Ceiling(Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow)))
