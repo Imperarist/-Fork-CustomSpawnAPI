@@ -5,6 +5,7 @@ using CustomSpawns.Data.Dao;
 using CustomSpawns.Data.Model.Reward;
 using CustomSpawns.Utils;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Extensions;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.Core;
@@ -72,10 +73,10 @@ namespace CustomSpawns.RewardSystem
                         switch (reward.Type)
                         {
                             case RewardType.Influence:
-                                if (reward.RenownInfluenceMoneyAmount != null)
+                                if (reward.RenownInfluenceMoneyAmount != null && mapEventPlayerParty.Party?.LeaderHero != null)
                                 {
                                     influenceAmount = Convert.ToInt32(reward.RenownInfluenceMoneyAmount);
-                                    mapEventPlayerParty.GainedInfluence += Convert.ToSingle(reward.RenownInfluenceMoneyAmount);
+                                    GainKingdomInfluenceAction.ApplyForBattle(mapEventPlayerParty.Party.LeaderHero, Convert.ToSingle(reward.RenownInfluenceMoneyAmount));
                                 }
                                 break;
                             case RewardType.Money:
@@ -98,10 +99,10 @@ namespace CustomSpawns.RewardSystem
                                 }
                                 break;
                             case RewardType.Renown:
-                                if (reward.RenownInfluenceMoneyAmount != null)
+                                if (reward.RenownInfluenceMoneyAmount != null && mapEventPlayerParty.Party?.LeaderHero != null)
                                 {
                                     renownAmount = Convert.ToInt32(reward.RenownInfluenceMoneyAmount);
-                                    mapEventPlayerParty.GainedRenown += Convert.ToSingle(reward.RenownInfluenceMoneyAmount);
+                                    GainRenownAction.Apply(mapEventPlayerParty.Party.LeaderHero, Convert.ToSingle(reward.RenownInfluenceMoneyAmount), false);
                                 }
                                 break;
                         }
