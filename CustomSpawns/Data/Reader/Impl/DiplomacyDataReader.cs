@@ -35,6 +35,11 @@ namespace CustomSpawns.Data.Reader.Impl
                     {
                         foreach (var kv in ConstructListFromXML(path))
                         {
+                            // Skip duplicate target factions (first declaration wins, by submod
+                            // load order) instead of throwing — duplicates across or within
+                            // Diplomacy.xml files are a config issue, not a fatal error.
+                            if (diplomacyData.ContainsKey(kv.Key))
+                                continue;
                             diplomacyData.Add(kv.Key, kv.Value);
                         }
                     }
@@ -81,6 +86,11 @@ namespace CustomSpawns.Data.Reader.Impl
                     diplomacy.ForceNoKingdom = result;
                 }
 
+                // Skip duplicate target factions within the same file (first wins) rather
+                // than throwing on Dictionary.Add — this is the common cause of the
+                // "same key has already been added" error on user-authored Diplomacy.xml.
+                if (data.ContainsKey(diplomacy.clanString))
+                    continue;
                 data.Add(diplomacy.clanString, diplomacy);
             }
 
