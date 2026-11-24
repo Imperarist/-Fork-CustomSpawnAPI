@@ -15,7 +15,7 @@
         <ModuleUrl>https://www.nexusmods.com/mountandblade2bannerlord/mods/411</ModuleUrl>
         <AssemblyName>CustomSpawns</AssemblyName>
         <OverrideAssemblyName>true</OverrideAssemblyName>
-        <Version>2.1.0</Version>
+        <Version>2.1.1</Version>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     </PropertyGroup>
 

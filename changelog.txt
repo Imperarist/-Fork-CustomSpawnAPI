@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.1.1
+Game Version: v1.5.7
+* Added support for v1.5.7 (DiplomacyModel: implement GetEffectiveRelationChange, drop removed GetRelationIncreaseFactor).
+* Fix : Duplicate target factions in Diplomacy.xml are skipped (first declaration wins) instead of crashing with "same key has already been added".
+---------------------------------------------------------------------------------------------------
 Version: 2.1.0
 Game Version: v1.3.13
 * Added support for v1.3.13.

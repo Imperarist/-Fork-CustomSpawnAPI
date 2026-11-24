@@ -1,6 +1,6 @@
 <Tasks>
     <GetItem>
-        <ItemId Value="REPLACE_WITH_WORKSHOP_ID"/>
+        <ItemId Value="3670650814"/>
     </GetItem>
     <UpdateItem>
         <ModuleFolder Value="F:\SteamLibrary\steamapps\common\Mount &amp; Blade II Bannerlord\Modules\CustomSpawnsStable"/>
