@@ -42,7 +42,7 @@ namespace CustomSpawns
 
     public class Main : MBSubModuleBase
     {
-        public static string ModuleName = "CustomSpawns";
+        public static string ModuleName = "CustomSpawnsStable";
 
         #region Dependencies
         private IFactionDiplomacyProvider _constantWarFactionDiplomacyProvider;

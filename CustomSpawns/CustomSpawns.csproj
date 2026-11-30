@@ -10,12 +10,12 @@
     <PropertyGroup>
         <BuildForWindows>true</BuildForWindows>
         <BuildForWindowsStore>true</BuildForWindowsStore>
-        <ModuleId>CustomSpawns</ModuleId>
-        <ModuleName>Custom Spawns API</ModuleName>
+        <ModuleId>CustomSpawnsStable</ModuleId>
+        <ModuleName>Custom Spawns API (Stable Fork)</ModuleName>
         <ModuleUrl>https://www.nexusmods.com/mountandblade2bannerlord/mods/411</ModuleUrl>
-        <AssemblyName>$(ModuleId)</AssemblyName>
-        <OverrideAssemblyName>false</OverrideAssemblyName>
-        <Version>2.3.0</Version>
+        <AssemblyName>CustomSpawns</AssemblyName>
+        <OverrideAssemblyName>true</OverrideAssemblyName>
+        <Version>2.3.0.1</Version>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     </PropertyGroup>
 

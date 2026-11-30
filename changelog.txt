@@ -1,4 +1,16 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.3.0.1
+Game Version: v1.5.7
+* Rebased the stable fork on upstream 2.3.0.
+* Fix : Dialogue lines use priority 200 instead of int.MaxValue.
+* Fix : DynamicSpawnData no longer stops scanning parties at the first null entry.
+* Fix : A clan without heroes skips the spawn instead of creating a party without an owner.
+* Fix : The Peace dialogue consequence can be resolved (missing DialogueParams parameter).
+* Fix : Null guards in the Battle and Surrender dialogue consequences and in IsolateMobilePartyStringID.
+* Fix : Duplicate target factions in Diplomacy.xml keep the first entry instead of dropping the rest of the file.
+* Improvement: Every campaign event listener and dialogue condition/consequence reports its exception instead of crashing.
+* Improvement: A missing reward schema no longer opens a modal popup.
+---------------------------------------------------------------------------------------------------
 Version: 2.3.0
 Game Version: v1.5.7
 * Breaking Change: Custom Spawns now requires Bannerlord v1.5.7.

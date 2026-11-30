@@ -1,3 +1,41 @@
+# CustomSpawnsStable
+
+A stabilized fork of [Custom Spawns API](https://github.com/CustomSpawnsTeam/CustomSpawns) for Mount & Blade II: Bannerlord, rebased on upstream **v2.3.0** (Bannerlord v1.5.7).
+
+It adds crash prevention on top of upstream without changing the API's behaviour or XML format, so existing sub-mods (Fringes of Chaos, Calradia at War, ...) keep working.
+
+## Changes from upstream v2.3.0
+
+### Crash fixes
+- Dialogue lines are registered at priority `200` instead of `int.MaxValue`, so they no longer outrank every other line in the same state.
+- `DynamicSpawnData.Init()`: a null party is skipped (`continue`) instead of ending the scan (`return`).
+- A clan with no hero to lead a party skips the spawn instead of creating a party without an owner.
+- The `Peace` dialogue consequence takes `DialogueParams`, so it is found and can be used.
+- Null guards in the `Battle` and `Surrender` dialogue consequences.
+- `CampaignUtils.IsolateMobilePartyStringID` returns an empty string for a null party or id.
+- `Diplomacy.xml`: a target repeated in a file, or set by two sub-mods, keeps its first entry instead of dropping the rest of the file. Duplicates across sub-mods are reported.
+
+### Exception safety
+- `SafeCallWrapper`: every campaign event listener of every behaviour reports its exception instead of crashing the campaign.
+- Dialogue condition and consequence evaluation catch and report exceptions.
+- First-tick callbacks run independently, so one failing callback no longer skips the others.
+- A missing reward schema shows an in-game message instead of a modal popup.
+- The static sub-mod cache is cleared on each campaign start.
+
+### Other
+- Module ID: `CustomSpawnsStable`. Do not enable it together with the original Custom Spawns API.
+- Version: `2.3.0.1` (upstream 2.3.0 plus fork revision 1).
+
+## Installation
+
+1. Copy the `CustomSpawnsStable` folder into your Bannerlord `Modules/` directory.
+2. **Disable** the original "Custom Spawns API" in the launcher.
+3. **Enable** "Custom Spawns API (Stable Fork)" and load it before sub-mods.
+
+> Saves made with fork v2.1.x or earlier were not tested with this version.
+
+---
+
 # CustomSpawns
 
  A M&B:Bannerlord mod/API to allow for spawning troops and stacks independent of the games' main spawning system.
