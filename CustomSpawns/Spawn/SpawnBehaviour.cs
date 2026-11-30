@@ -90,12 +90,18 @@ namespace CustomSpawns.Spawn
 
         public override void RegisterEvents()
         {
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, DailyBehaviour);
-            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, HourlyBehaviour);
-            CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this, ReplenishPartyFood);
-            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, OnPartyCreated);
-            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, OnMobilePartyDestroyed);
-            CampaignEvents.OnPartyRemovedEvent.AddNonSerializedListener(this, OnPartyRemoved);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(DailyBehaviour, "SpawnBehaviour.DailyBehaviour"));
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(HourlyBehaviour, "SpawnBehaviour.HourlyBehaviour"));
+            CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(ReplenishPartyFood, a1, "SpawnBehaviour.ReplenishPartyFood"));
+            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnPartyCreated, a1, "SpawnBehaviour.OnPartyCreated"));
+            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnMobilePartyDestroyed, a1, a2, "SpawnBehaviour.OnMobilePartyDestroyed"));
+            CampaignEvents.OnPartyRemovedEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnPartyRemoved, a1, "SpawnBehaviour.OnPartyRemoved"));
         }
 
         public override void SyncData(IDataStore dataStore)

@@ -1,3 +1,4 @@
+using CustomSpawns.Utils;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 
@@ -18,7 +19,8 @@ namespace CustomSpawns.AI.CampaignBehaviours
 
         public override void RegisterEvents()
         {
-            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, MatchSupportedPartySiege);
+            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(MatchSupportedPartySiege, a1, "AccompanyingPartySiegeBehaviour.MatchSupportedPartySiege"));
         }
 
         public override void SyncData(IDataStore dataStore)

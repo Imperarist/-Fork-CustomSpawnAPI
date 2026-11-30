@@ -29,20 +29,22 @@ namespace CustomSpawns.RewardSystem
         
         public override void RegisterEvents()
         {
-            CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this,
-            mapEvent =>
+            CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this, mapEvent =>
+                SafeCallWrapper.SafeCall(OnPlayerBattleEnd, mapEvent, "SpawnRewardBehaviour.OnPlayerBattleEnd"));
+        }
+
+        private void OnPlayerBattleEnd(MapEvent mapEvent)
+        {
+            if (mapEvent.GetLeaderParty(BattleSideEnum.Attacker)?.Id == PlayerPartyId &&
+                mapEvent.WinningSide == BattleSideEnum.Attacker)
             {
-                if (mapEvent.GetLeaderParty(BattleSideEnum.Attacker).Id == PlayerPartyId &&
-                    mapEvent.WinningSide == BattleSideEnum.Attacker)
-                {
-                    CalculateReward(mapEvent.DefenderSide.Parties, mapEvent.AttackerSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
-                }
-                else if (mapEvent.GetLeaderParty(BattleSideEnum.Defender).Id == PlayerPartyId &&
-                         mapEvent.WinningSide == BattleSideEnum.Defender)
-                {
-                    CalculateReward(mapEvent.AttackerSide.Parties, mapEvent.DefenderSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
-                }
-            });
+                CalculateReward(mapEvent.DefenderSide.Parties, mapEvent.AttackerSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
+            }
+            else if (mapEvent.GetLeaderParty(BattleSideEnum.Defender)?.Id == PlayerPartyId &&
+                     mapEvent.WinningSide == BattleSideEnum.Defender)
+            {
+                CalculateReward(mapEvent.AttackerSide.Parties, mapEvent.DefenderSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
+            }
         }
 
         public override void SyncData(IDataStore dataStore){}

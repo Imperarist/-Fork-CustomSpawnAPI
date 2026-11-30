@@ -7,11 +7,15 @@ namespace CustomSpawns.Spawn
 {
     public abstract class MobilePartySpawnFactory : IMobilePartySpawn
     {
-        protected abstract MobileParty CreateParty(Settlement spawnedSettlement, Clan clan, PartyTemplateObject templateObject, TextObject partyName);
+        protected abstract MobileParty? CreateParty(Settlement spawnedSettlement, Clan clan, PartyTemplateObject templateObject, TextObject partyName);
 
-        public MobileParty SpawnParty(Settlement homeSettlement, TextObject partyName, Clan clan, PartyTemplateObject partyTemplate)
+        public MobileParty? SpawnParty(Settlement homeSettlement, TextObject partyName, Clan clan, PartyTemplateObject partyTemplate)
         {
-            MobileParty mobileParty = CreateParty(homeSettlement, clan, partyTemplate, partyName ?? clan.Name);
+            MobileParty? mobileParty = CreateParty(homeSettlement, clan, partyTemplate, partyName ?? clan.Name);
+            if (mobileParty == null)
+            {
+                return null;
+            }
             mobileParty.InitializeMobilePartyAroundPosition(partyTemplate, homeSettlement.GatePosition, 10f);
             return mobileParty;
         }

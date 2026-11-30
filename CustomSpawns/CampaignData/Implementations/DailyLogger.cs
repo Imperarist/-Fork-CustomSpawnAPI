@@ -76,11 +76,16 @@ namespace CustomSpawns.CampaignData.Implementations
 
         public override void RegisterEvents()
         {
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnAfterDailyTick);
-            CampaignEvents.WarDeclared.AddNonSerializedListener(this, OnWarDeclared);
-            CampaignEvents.MakePeace.AddNonSerializedListener(this, OnPeaceMade);
-            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, ClanChangedKingdom);
-            CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OnSettlementChange);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(OnAfterDailyTick, "DailyLogger.OnAfterDailyTick"));
+            CampaignEvents.WarDeclared.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnWarDeclared, a1, a2, a3, "DailyLogger.OnWarDeclared"));
+            CampaignEvents.MakePeace.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnPeaceMade, a1, a2, a3, "DailyLogger.OnPeaceMade"));
+            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, (a1, a2, a3, a4, a5) =>
+                SafeCallWrapper.SafeCall(ClanChangedKingdom, a1, a2, a3, a4, a5, "DailyLogger.ClanChangedKingdom"));
+            CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, (a1, a2, a3, a4, a5, a6) =>
+                SafeCallWrapper.SafeCall(OnSettlementChange, a1, a2, a3, a4, a5, a6, "DailyLogger.OnSettlementChange"));
         }
 
         public override void SyncData(IDataStore dataStore) { }

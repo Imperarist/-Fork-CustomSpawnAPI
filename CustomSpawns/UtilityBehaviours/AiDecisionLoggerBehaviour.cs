@@ -1,3 +1,4 @@
+using CustomSpawns.Utils;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -33,8 +34,10 @@ namespace CustomSpawns.UtilityBehaviours
 
         public override void RegisterEvents()
         {
-            CampaignEvents.TickPartialHourlyAiEvent.AddNonSerializedListener(this, OnPartialHourlyAiTick);
-            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, OnMobilePartyDestroyed);
+            CampaignEvents.TickPartialHourlyAiEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnPartialHourlyAiTick, a1, "AiDecisionLoggerBehaviour.OnPartialHourlyAiTick"));
+            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnMobilePartyDestroyed, a1, a2, "AiDecisionLoggerBehaviour.OnMobilePartyDestroyed"));
         }
 
         public override void SyncData(IDataStore dataStore)

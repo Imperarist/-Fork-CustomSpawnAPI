@@ -1,3 +1,4 @@
+using CustomSpawns.Utils;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -228,32 +229,57 @@ namespace CustomSpawns.Invasions.Adapters
 
         public override void RegisterEvents()
         {
-            CampaignEvents.MapEventStarted.AddNonSerializedListener(this, OnMapEventStarted);
-            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
-            CampaignEvents.OnSiegeAftermathAppliedEvent.AddNonSerializedListener(this, OnAftermath);
-            CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OnOwnerChanged);
+            CampaignEvents.MapEventStarted.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnMapEventStarted, a1, a2, a3, "InvasionCampaignBehaviour.OnMapEventStarted"));
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnMapEventEnded, a1, "InvasionCampaignBehaviour.OnMapEventEnded"));
+            CampaignEvents.OnSiegeAftermathAppliedEvent.AddNonSerializedListener(this, (a1, a2, a3, a4, a5) =>
+                SafeCallWrapper.SafeCall(OnAftermath, a1, a2, a3, a4, a5, "InvasionCampaignBehaviour.OnAftermath"));
+            CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, (a1, a2, a3, a4, a5, a6) =>
+                SafeCallWrapper.SafeCall(OnOwnerChanged, a1, a2, a3, a4, a5, a6, "InvasionCampaignBehaviour.OnOwnerChanged"));
             CampaignEvents.CanKingdomBeDiscontinuedEvent.AddNonSerializedListener(this, CanKingdomBeDiscontinued);
-            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, OnMobilePartyCreated);
-            CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(this, OnHeroPrisonerTaken);
-            CampaignEvents.CharacterBecameFugitiveEvent.AddNonSerializedListener(this, OnCharacterBecameFugitive);
-            CampaignEvents.SettlementEntered.AddNonSerializedListener(this, OnSettlementEntered);
-            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, OnHourlyTick);
-            CampaignEvents.TickEvent.AddNonSerializedListener(this, RemoveDefeatedLords);
-            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, AddResupplyScore);
-            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, HoldSieges);
-            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, PreferTargetSieges);
-            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, PreferLineSieges);
-            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, HuntLineParties);
-            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, JoinAlliedSieges);
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, ScheduleReinforcements);
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, UpdateCapitalObjectivesDaily);
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, ConsolidateDaily);
-            CampaignEvents.WarDeclared.AddNonSerializedListener(this, OnWarDeclared);
-            CampaignEvents.MakePeace.AddNonSerializedListener(this, OnMakePeace);
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, RaiseGarrisonArmies);
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, EndForbiddenPacts);
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, KeepCoalitionAlliances);
-            CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, OnArmyDispersed);
+            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnMobilePartyCreated, a1, "InvasionCampaignBehaviour.OnMobilePartyCreated"));
+            CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnHeroPrisonerTaken, a1, a2, "InvasionCampaignBehaviour.OnHeroPrisonerTaken"));
+            CampaignEvents.CharacterBecameFugitiveEvent.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnCharacterBecameFugitive, a1, a2, "InvasionCampaignBehaviour.OnCharacterBecameFugitive"));
+            CampaignEvents.SettlementEntered.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnSettlementEntered, a1, a2, a3, "InvasionCampaignBehaviour.OnSettlementEntered"));
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(OnHourlyTick, "InvasionCampaignBehaviour.OnHourlyTick"));
+            CampaignEvents.TickEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(RemoveDefeatedLords, a1, "InvasionCampaignBehaviour.RemoveDefeatedLords"));
+            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(AddResupplyScore, a1, a2, "InvasionCampaignBehaviour.AddResupplyScore"));
+            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(HoldSieges, a1, a2, "InvasionCampaignBehaviour.HoldSieges"));
+            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(PreferTargetSieges, a1, a2, "InvasionCampaignBehaviour.PreferTargetSieges"));
+            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(PreferLineSieges, a1, a2, "InvasionCampaignBehaviour.PreferLineSieges"));
+            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(HuntLineParties, a1, a2, "InvasionCampaignBehaviour.HuntLineParties"));
+            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(JoinAlliedSieges, a1, "InvasionCampaignBehaviour.JoinAlliedSieges"));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(ScheduleReinforcements, "InvasionCampaignBehaviour.ScheduleReinforcements"));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(UpdateCapitalObjectivesDaily, "InvasionCampaignBehaviour.UpdateCapitalObjectivesDaily"));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(ConsolidateDaily, "InvasionCampaignBehaviour.ConsolidateDaily"));
+            CampaignEvents.WarDeclared.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnWarDeclared, a1, a2, a3, "InvasionCampaignBehaviour.OnWarDeclared"));
+            CampaignEvents.MakePeace.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnMakePeace, a1, a2, a3, "InvasionCampaignBehaviour.OnMakePeace"));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(RaiseGarrisonArmies, "InvasionCampaignBehaviour.RaiseGarrisonArmies"));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(EndForbiddenPacts, "InvasionCampaignBehaviour.EndForbiddenPacts"));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(KeepCoalitionAlliances, "InvasionCampaignBehaviour.KeepCoalitionAlliances"));
+            CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnArmyDispersed, a1, a2, a3, "InvasionCampaignBehaviour.OnArmyDispersed"));
             _invasionLossDiagnostics.RegisterEvents();
         }
 

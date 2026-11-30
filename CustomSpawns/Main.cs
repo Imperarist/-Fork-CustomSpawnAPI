@@ -102,8 +102,10 @@ namespace CustomSpawns
         private void InstantiateDependencies(CampaignGameStarter campaignGameStarter)
         {
             // TODO setup IoC
+            SubModService.ClearCache();
             _saveInitialiser = new SaveInitialiser();
             _messageBoxService = new MessageBoxService();
+            SafeCallWrapper.Initialise(_messageBoxService);
             _subModService = new SubModService(_messageBoxService);
             _configLoader = new ConfigLoader(_subModService, _messageBoxService);
             _modDebug = new ModDebug(_configLoader);

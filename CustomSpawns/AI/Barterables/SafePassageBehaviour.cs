@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using CustomSpawns.Utils;
+using System.Collections.Generic;
 using CustomSpawns.Data.Dao;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.BarterSystem;
@@ -18,7 +19,8 @@ namespace CustomSpawns.AI.Barterables
         
         public override void RegisterEvents()
         {
-            CampaignEvents.BarterablesRequested.AddNonSerializedListener(this, SwapSafePassageImplementation);
+            CampaignEvents.BarterablesRequested.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(SwapSafePassageImplementation, a1, "SafePassageBehaviour.SwapSafePassageImplementation"));
         }
 
         private void SwapSafePassageImplementation(BarterData barterData)

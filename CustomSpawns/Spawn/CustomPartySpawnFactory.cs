@@ -10,15 +10,21 @@ namespace CustomSpawns.Spawn
 {
     public class CustomPartySpawnFactory : MobilePartySpawnFactory
     {
-        protected override MobileParty CreateParty(Settlement spawnedSettlement, Clan clan, PartyTemplateObject templateObject, TextObject partyName)
+        protected override MobileParty? CreateParty(Settlement spawnedSettlement, Clan clan, PartyTemplateObject templateObject, TextObject partyName)
         {
             Hero leader = clan.Leader; 
             if (leader == null && clan.Heroes.Count > 0)
             {
                 leader = clan.Heroes.First();
             }
-            
-            var partyComponent = new CustomSpawnsPartyComponent(leader!, partyName, spawnedSettlement);
+
+            // A party component without an owner breaks later on the map rather than here, so refuse to spawn.
+            if (leader == null)
+            {
+                return null;
+            }
+
+            var partyComponent = new CustomSpawnsPartyComponent(leader, partyName, spawnedSettlement);
             
             return MobileParty.CreateParty(templateObject.StringId + "_" + 1, partyComponent);
         }

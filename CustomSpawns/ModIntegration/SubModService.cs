@@ -16,6 +16,15 @@ namespace CustomSpawns.ModIntegration
             _messageBoxService = messageBoxService;
         }
         
+        /**
+         * The cache is static, so it outlives a campaign. Cleared on each campaign start so that a list built
+         * while the game was in a broken state is not carried into the next campaign.
+         */
+        public static void ClearCache()
+        {
+            _cachedSubMods = null;
+        }
+
         public List<SubMod> GetAllLoadedSubMods()
         {
             if (_cachedSubMods != null)

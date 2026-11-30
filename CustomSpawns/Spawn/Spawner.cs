@@ -38,7 +38,13 @@ namespace CustomSpawns.Spawn
                     return _banditPartySpawnFactory.SpawnParty(spawnedSettlement, name, clan, templateObject);
                 }
 
-                MobileParty party = _customPartySpawnFactory.SpawnParty(spawnedSettlement, name, clan, templateObject);
+                MobileParty? party = _customPartySpawnFactory.SpawnParty(spawnedSettlement, name, clan, templateObject);
+                if (party == null)
+                {
+                    _modDebug.ShowMessage("CustomSpawns: clan " + clan.StringId + " has no hero to lead "
+                                          + templateObject.StringId + ", spawn skipped.", DebugMessageType.Spawn);
+                    return null;
+                }
                 _besiegingPartyLordResolver.AssignLordWhenPartyBesieges(party, clan, priorityPartyBehaviourTemplateId);
                 return party;
             }

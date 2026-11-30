@@ -33,9 +33,24 @@ namespace CustomSpawns.Data.Reader.Impl
                 {
                     try
                     {
+                        var duplicates = new List<string>();
                         foreach (var kv in ConstructListFromXML(path))
                         {
+                            // Usually two versions of the same sub mod loaded at once. The first one loaded wins
+                            // instead of the whole file being dropped.
+                            if (diplomacyData.ContainsKey(kv.Key))
+                            {
+                                duplicates.Add(kv.Key);
+                                continue;
+                            }
                             diplomacyData.Add(kv.Key, kv.Value);
+                        }
+                        if (duplicates.Count > 0)
+                        {
+                            _messageBoxService.ShowMessage("CustomSpawns: " + path + " sets diplomacy for factions " +
+                                                           "another sub mod already set, so they were ignored: " +
+                                                           string.Join(", ", duplicates) +
+                                                           ". Check that the same mod is not installed twice.");
                         }
                     }
                     catch (ArgumentException e)
@@ -81,6 +96,9 @@ namespace CustomSpawns.Data.Reader.Impl
                     diplomacy.ForceNoKingdom = result;
                 }
 
+                // A target repeated in the same file keeps its first entry rather than dropping the whole file.
+                if (data.ContainsKey(diplomacy.clanString))
+                    continue;
                 data.Add(diplomacy.clanString, diplomacy);
             }
 

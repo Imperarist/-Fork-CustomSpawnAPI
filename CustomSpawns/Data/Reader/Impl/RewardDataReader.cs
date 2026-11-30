@@ -33,8 +33,10 @@ namespace CustomSpawns.Data.Reader.Impl
                 "PartyRewardTemplateSchema.xsd");
             if (!File.Exists(pathToSchema))
             {
-                _messageBoxService.ShowMessage("The xsd schema file used for rewards could not be found. " +
-                                                   "It is expected to be at " + pathToSchema);
+                // Rewards are optional, so a missing schema only disables them. A modal popup here interrupted
+                // every campaign start.
+                UX.ShowMessage("CustomSpawns: reward schema not found at " + pathToSchema + ", rewards disabled.",
+                    TaleWorlds.Library.Color.ConvertStringToColor("#FF8F00FF"));
                 return new PartyRewards(); // Continue with no loaded rewards
             }
             var rewards = new PartyRewards();

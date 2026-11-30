@@ -1,3 +1,4 @@
+using CustomSpawns.Utils;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -31,8 +32,10 @@ namespace CustomSpawns.AI
 
         public override void RegisterEvents()
         {
-            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, AddBehaviorScore);
-            CampaignEvents.TickPartialHourlyAiEvent.AddNonSerializedListener(this, UpdateEscortCohesion);
+            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(AddBehaviorScore, a1, a2, "CustomSpawnsAiBehaviour.AddBehaviorScore"));
+            CampaignEvents.TickPartialHourlyAiEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(UpdateEscortCohesion, a1, "CustomSpawnsAiBehaviour.UpdateEscortCohesion"));
         }
 
         public override void SyncData(IDataStore dataStore)

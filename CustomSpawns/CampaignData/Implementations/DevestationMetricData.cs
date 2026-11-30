@@ -36,10 +36,13 @@ namespace CustomSpawns.CampaignData.Implementations
 
         public override void RegisterEvents()
         {
-            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
-            CampaignEvents.VillageLooted.AddNonSerializedListener(this, OnVillageLooted);
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnMapEventEnded, a1, "DevestationMetricData.OnMapEventEnded"));
+            CampaignEvents.VillageLooted.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnVillageLooted, a1, "DevestationMetricData.OnVillageLooted"));
 
-            CampaignEvents.DailyTickSettlementEvent.AddNonSerializedListener(this, OnSettlementDaily);
+            CampaignEvents.DailyTickSettlementEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnSettlementDaily, a1, "DevestationMetricData.OnSettlementDaily"));
         }
 
         public override void SyncData(IDataStore dataStore)

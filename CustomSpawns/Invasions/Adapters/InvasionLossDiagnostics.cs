@@ -1,3 +1,4 @@
+using CustomSpawns.Utils;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -25,15 +26,24 @@ namespace CustomSpawns.Invasions.Adapters
 
         public void RegisterEvents()
         {
-            CampaignEvents.MapEventStarted.AddNonSerializedListener(this, OnBattleStarted);
-            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnBattleEnded);
-            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, OnPartyDestroyed);
-            CampaignEvents.OnPartyRemovedEvent.AddNonSerializedListener(this, OnPartyRemoved);
-            CampaignEvents.OnTroopsDesertedEvent.AddNonSerializedListener(this, OnTroopsDeserted);
-            CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(this, OnHeroCaptured);
-            CampaignEvents.HeroPrisonerReleased.AddNonSerializedListener(this, OnHeroReleased);
-            CampaignEvents.HeroKilledEvent.AddNonSerializedListener(this, OnHeroKilled);
-            CampaignEvents.CharacterBecameFugitiveEvent.AddNonSerializedListener(this, OnHeroFugitive);
+            CampaignEvents.MapEventStarted.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnBattleStarted, a1, a2, a3, "InvasionLossDiagnostics.OnBattleStarted"));
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnBattleEnded, a1, "InvasionLossDiagnostics.OnBattleEnded"));
+            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnPartyDestroyed, a1, a2, "InvasionLossDiagnostics.OnPartyDestroyed"));
+            CampaignEvents.OnPartyRemovedEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnPartyRemoved, a1, "InvasionLossDiagnostics.OnPartyRemoved"));
+            CampaignEvents.OnTroopsDesertedEvent.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnTroopsDeserted, a1, a2, "InvasionLossDiagnostics.OnTroopsDeserted"));
+            CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnHeroCaptured, a1, a2, "InvasionLossDiagnostics.OnHeroCaptured"));
+            CampaignEvents.HeroPrisonerReleased.AddNonSerializedListener(this, (a1, a2, a3, a4, a5) =>
+                SafeCallWrapper.SafeCall(OnHeroReleased, a1, a2, a3, a4, a5, "InvasionLossDiagnostics.OnHeroReleased"));
+            CampaignEvents.HeroKilledEvent.AddNonSerializedListener(this, (a1, a2, a3, a4) =>
+                SafeCallWrapper.SafeCall(OnHeroKilled, a1, a2, a3, a4, "InvasionLossDiagnostics.OnHeroKilled"));
+            CampaignEvents.CharacterBecameFugitiveEvent.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnHeroFugitive, a1, a2, "InvasionLossDiagnostics.OnHeroFugitive"));
         }
 
         public void ObserveParties(string cadence)

@@ -1,3 +1,4 @@
+using CustomSpawns.Utils;
 using System;
 using System.Collections.Generic;
 using CustomSpawns.CampaignData.Implementations;
@@ -34,11 +35,16 @@ namespace CustomSpawns.Diplomacy
 
         public override void RegisterEvents()
         {
-            CampaignEvents.TickEvent.AddNonSerializedListener(this, OnTick);
-            CampaignEvents.KingdomCreatedEvent.AddNonSerializedListener(this, OnKingdomCreated);
-            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, OnClanChangedKingdom);
-            CampaignEvents.WarDeclared.AddNonSerializedListener(this, OnWarDeclared);
-            CampaignEvents.MakePeace.AddNonSerializedListener(this, OnPeaceMade);
+            CampaignEvents.TickEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnTick, a1, "CustomSpawnsDiplomacyBehaviour.OnTick"));
+            CampaignEvents.KingdomCreatedEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnKingdomCreated, a1, "CustomSpawnsDiplomacyBehaviour.OnKingdomCreated"));
+            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, (a1, a2, a3, a4, a5) =>
+                SafeCallWrapper.SafeCall(OnClanChangedKingdom, a1, a2, a3, a4, a5, "CustomSpawnsDiplomacyBehaviour.OnClanChangedKingdom"));
+            CampaignEvents.WarDeclared.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnWarDeclared, a1, a2, a3, "CustomSpawnsDiplomacyBehaviour.OnWarDeclared"));
+            CampaignEvents.MakePeace.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnPeaceMade, a1, a2, a3, "CustomSpawnsDiplomacyBehaviour.OnPeaceMade"));
         }
 
         public override void SyncData(IDataStore dataStore) { }

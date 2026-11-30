@@ -18,9 +18,12 @@ namespace CustomSpawns.UtilityBehaviours
         
         public override void RegisterEvents()
         {
-            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, OnMobilePartyHourlyTick);
-            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, OnMobilePartyDestroyed);
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, LateDailyTick);
+            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnMobilePartyHourlyTick, a1, "MobilePartyTrackingBehaviour.OnMobilePartyHourlyTick"));
+            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnMobilePartyDestroyed, a1, a2, "MobilePartyTrackingBehaviour.OnMobilePartyDestroyed"));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(LateDailyTick, "MobilePartyTrackingBehaviour.LateDailyTick"));
         }
 
         public override void SyncData(IDataStore dataStore) //maybe make this work between loads too? it is just a daily event tho.

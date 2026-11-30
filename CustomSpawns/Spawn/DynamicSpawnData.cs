@@ -39,8 +39,10 @@ namespace CustomSpawns.Spawn
         
         public override void RegisterEvents()
         {
-            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, OnMobilePartyCreated);
-            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, HourlyMobilePartyUpdate);
+            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnMobilePartyCreated, a1, "DynamicSpawnData.OnMobilePartyCreated"));
+            CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(HourlyMobilePartyUpdate, a1, "DynamicSpawnData.HourlyMobilePartyUpdate"));
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -57,7 +59,7 @@ namespace CustomSpawns.Spawn
             foreach (MobileParty mb in MobileParty.All)
             {
                 if (mb == null)
-                    return;
+                    continue;
                 AddCustomSpawn(mb);
             }
         }
