@@ -24,6 +24,7 @@ Made for Custom Spawns **2.3.0** on Bannerlord **v1.5.7**.
 | A faction set twice in `Diplomacy.xml`, or by two sub-mods, drops the rest of the file | The first entry wins; duplicates across sub-mods are reported. |
 | A missing reward schema opens a modal popup | Rewards are disabled with a message. |
 | The sub-mod list is cached across campaigns | Cleared on each campaign start. |
+| A clan set to fight everyone shows as hostile to the player but is treated as at peace when the player attacks it (the war is declared then) and its parties do not pursue the player | Constant war holds whichever side is asked first. |
 
 The first time an exception is caught in a place it is shown like a Custom Spawns error (popup and
 `Logs`); repeats only go to the game log.

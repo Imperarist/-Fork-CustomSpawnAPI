@@ -39,6 +39,7 @@ namespace CustomSpawnsStablePatch
                 ("leaderless clan spawn", LeaderlessSpawnPatch.Apply),
                 ("party id null guard", IsolatePartyIdPatch.Apply),
                 ("diplomacy duplicates", DiplomacyDuplicatePatch.Apply),
+                ("constant war with the player", ConstantWarSymmetryPatch.Apply),
                 ("missing reward schema", RewardSchemaPatch.Apply),
                 ("sub mod cache", SubModCachePatch.Apply),
             };
