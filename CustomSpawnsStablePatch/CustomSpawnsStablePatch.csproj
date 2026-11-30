@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <Platforms>x64</Platforms>
+        <LangVersion>9.0</LangVersion>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <BuildForWindows>true</BuildForWindows>
+        <BuildForWindowsStore>true</BuildForWindowsStore>
+        <ModuleId>CustomSpawnsStablePatch</ModuleId>
+        <ModuleName>Custom Spawns API - Stable Patch</ModuleName>
+        <AssemblyName>$(ModuleId)</AssemblyName>
+        <Version>1.0.0</Version>
+        <!-- The Custom Spawns version these patches were written against. -->
+        <TargetCustomSpawnsVersion>2.3.0</TargetCustomSpawnsVersion>
+        <HarmonyVersion>2.4.2</HarmonyVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+            <_Parameter1>TargetCustomSpawnsVersion</_Parameter1>
+            <_Parameter2>$(TargetCustomSpawnsVersion)</_Parameter2>
+        </AssemblyAttribute>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Bannerlord.BuildResources" Version="1.1.0.104" PrivateAssets="All"/>
+        <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="$(GameVersion).*-*" PrivateAssets="All"/>
+        <PackageReference Include="Bannerlord.ReferenceAssemblies.Sandbox" Version="$(GameVersion).*-*" PrivateAssets="All"/>
+        <PackageReference Include="Bannerlord.ReferenceAssemblies.Native" Version="$(GameVersion).*-*" PrivateAssets="All"/>
+        <!-- Provided at runtime by the Bannerlord.Harmony module. -->
+        <PackageReference Include="Lib.Harmony" Version="$(HarmonyVersion)" IncludeAssets="compile" PrivateAssets="All"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Compiled against the upstream Custom Spawns in this repository; the DLL itself comes from the
+             Custom Spawns module at runtime, so it is not copied. -->
+        <ProjectReference Include="..\CustomSpawns\CustomSpawns.csproj" Private="false"/>
+    </ItemGroup>
+
+</Project>
