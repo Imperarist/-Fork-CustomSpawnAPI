@@ -15,21 +15,20 @@
         <ModuleUrl>https://www.nexusmods.com/mountandblade2bannerlord/mods/411</ModuleUrl>
         <AssemblyName>CustomSpawns</AssemblyName>
         <OverrideAssemblyName>true</OverrideAssemblyName>
-        <Version>2.1.0</Version>
+        <Version>2.3.0.1</Version>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     </PropertyGroup>
 
     <!-- Versions of Major Dependencies (For Package References & SubModule.xml Substitution) -->
     <PropertyGroup>
         <BuildResourcesVersion>1.1.0.104</BuildResourcesVersion>
-        <HarmonyVersion>2.4.2</HarmonyVersion>
         <NLogVersion>6.0.7</NLogVersion>
     </PropertyGroup>
 
     <!-- NuGet Packages -->
     <ItemGroup>
         <PackageReference Include="Bannerlord.BuildResources" Version="$(BuildResourcesVersion)" PrivateAssets="All"/>
-        <PackageReference Include="Lib.Harmony" Version="$(HarmonyVersion)" PrivateAssets="All"/>
+        <PackageReference Include="System.Reflection.Emit" Version="4.7.0" PrivateAssets="All"/>
         <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="$(GameVersion).*-*" PrivateAssets="All"/>
         <PackageReference Include="Bannerlord.ReferenceAssemblies.Sandbox" Version="$(GameVersion).*-*" PrivateAssets="All"/>
         <PackageReference Include="Bannerlord.ReferenceAssemblies.Native" Version="$(GameVersion).*-*" PrivateAssets="All"/>

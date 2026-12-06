@@ -10,22 +10,23 @@ using TaleWorlds.CampaignSystem.Encounters;
 
 namespace CustomSpawns.Dialogues
 {
-    //TODO Improve upon delegate logic. add more options.
+    //TODO Improve upon delegate logic. add more options. 
     public class CustomSpawnsDialogueBehaviour : CampaignBehaviorBase
     {
-        private readonly DialogueDao _dialogueDao;
-        private readonly MessageBoxService _messageBoxService;
+        // High enough to win over generic lines in the same state, low enough to leave room for others.
+        private const int DialoguePriority = 200;
 
-        public CustomSpawnsDialogueBehaviour(DialogueDao dialogueDao, MessageBoxService messageBoxService)
+        private readonly DialogueDao _dialogueDao;
+
+        public CustomSpawnsDialogueBehaviour(DialogueDao dialogueDao)
         {
             _dialogueDao = dialogueDao;
-            _messageBoxService = messageBoxService;
         }
-
+        
         public override void RegisterEvents()
         {
-            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this,
-                (starter) => SafeCallWrapper.SafeCall(AddCustomDialogues, starter, "CustomSpawnsDialogueBehaviour.AddCustomDialogues", _messageBoxService));
+            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(AddCustomDialogues, a1, "CustomSpawnsDialogueBehaviour.AddCustomDialogues"));
             DialogueManager.CustomSpawnsDialogueBehaviour = this;
         }
 
@@ -96,7 +97,7 @@ namespace CustomSpawns.Dialogues
                     d.Text,
                     cond,
                     conseq,
-                    200
+                    DialoguePriority
                     );
             }
             else
@@ -107,7 +108,7 @@ namespace CustomSpawns.Dialogues
                     d.Text,
                     cond,
                     conseq,
-                    200
+                    DialoguePriority
                     );
             }
 
@@ -137,7 +138,7 @@ namespace CustomSpawns.Dialogues
             }
             catch (System.Exception e)
             {
-                _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "CustomSpawnsDialogueBehaviour.EvalulateDialogueCondition");
+                SafeCallWrapper.Report(e, "CustomSpawnsDialogueBehaviour.EvalulateDialogueCondition");
                 return false;
             }
         }
@@ -150,7 +151,7 @@ namespace CustomSpawns.Dialogues
             }
             catch (System.Exception e)
             {
-                _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "CustomSpawnsDialogueBehaviour.ExecuteDialogueConsequence");
+                SafeCallWrapper.Report(e, "CustomSpawnsDialogueBehaviour.ExecuteDialogueConsequence");
             }
         }
     }

@@ -19,45 +19,41 @@ namespace CustomSpawns.RewardSystem
         private readonly Random _random;
         private readonly RewardDao _rewardDao;
         private readonly ModDebug _modDebug;
-        private readonly MessageBoxService _messageBoxService;
 
-        public SpawnRewardBehaviour(RewardDao rewardDao, ModDebug modDebug, MessageBoxService messageBoxService)
+        public SpawnRewardBehaviour(RewardDao rewardDao, ModDebug modDebug)
         {
             _rewardDao = rewardDao;
             _modDebug = modDebug;
-            _messageBoxService = messageBoxService;
             _random = new Random();
         }
-
+        
         public override void RegisterEvents()
         {
-            CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this,
-            mapEvent =>
+            CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this, mapEvent =>
+                SafeCallWrapper.SafeCall(OnPlayerBattleEnd, mapEvent, "SpawnRewardBehaviour.OnPlayerBattleEnd"));
+        }
+
+        private void OnPlayerBattleEnd(MapEvent mapEvent)
+        {
+            if (mapEvent.GetLeaderParty(BattleSideEnum.Attacker)?.Id == PlayerPartyId &&
+                mapEvent.WinningSide == BattleSideEnum.Attacker)
             {
-                try
-                {
-                    if (mapEvent.GetLeaderParty(BattleSideEnum.Attacker).Id == PlayerPartyId &&
-                        mapEvent.WinningSide == BattleSideEnum.Attacker)
-                    {
-                        CalculateReward(mapEvent.DefenderSide.Parties, mapEvent.AttackerSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
-                    }
-                    else if (mapEvent.GetLeaderParty(BattleSideEnum.Defender).Id == PlayerPartyId &&
-                             mapEvent.WinningSide == BattleSideEnum.Defender)
-                    {
-                        CalculateReward(mapEvent.AttackerSide.Parties, mapEvent.DefenderSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
-                    }
-                }
-                catch (System.Exception e)
-                {
-                    _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "SpawnRewardBehaviour.OnPlayerBattleEnd");
-                }
-            });
+                CalculateReward(mapEvent.DefenderSide.Parties, mapEvent.AttackerSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
+            }
+            else if (mapEvent.GetLeaderParty(BattleSideEnum.Defender)?.Id == PlayerPartyId &&
+                     mapEvent.WinningSide == BattleSideEnum.Defender)
+            {
+                CalculateReward(mapEvent.AttackerSide.Parties, mapEvent.DefenderSide.Parties.Find(p => p.Party.Id == PlayerPartyId));
+            }
         }
 
         public override void SyncData(IDataStore dataStore){}
 
         private void CalculateReward(List<MapEventParty> defeatedParties, MapEventParty mapEventPlayerParty)
         {
+            var gainedInfluence = 0f;
+            var gainedRenown = 0f;
+
             foreach (var party in defeatedParties)
             {
                 var moneyAmount = 0;
@@ -75,7 +71,7 @@ namespace CustomSpawns.RewardSystem
                                 if (reward.RenownInfluenceMoneyAmount != null)
                                 {
                                     influenceAmount = Convert.ToInt32(reward.RenownInfluenceMoneyAmount);
-                                    mapEventPlayerParty.GainedInfluence += Convert.ToSingle(reward.RenownInfluenceMoneyAmount);
+                                    gainedInfluence += Convert.ToSingle(reward.RenownInfluenceMoneyAmount);
                                 }
                                 break;
                             case RewardType.Money:
@@ -101,7 +97,7 @@ namespace CustomSpawns.RewardSystem
                                 if (reward.RenownInfluenceMoneyAmount != null)
                                 {
                                     renownAmount = Convert.ToInt32(reward.RenownInfluenceMoneyAmount);
-                                    mapEventPlayerParty.GainedRenown += Convert.ToSingle(reward.RenownInfluenceMoneyAmount);
+                                    gainedRenown += Convert.ToSingle(reward.RenownInfluenceMoneyAmount);
                                 }
                                 break;
                         }
@@ -115,6 +111,15 @@ namespace CustomSpawns.RewardSystem
                         );
                 }
             }
+
+            var renown = mapEventPlayerParty.GainedRenownExplained;
+            renown.Add(gainedRenown);
+            var influence = mapEventPlayerParty.GainedInfluenceExplained;
+            influence.Add(gainedInfluence);
+            mapEventPlayerParty.SetRenownInfluenceAndMoraleOnBattleEnd(
+                renown,
+                influence,
+                mapEventPlayerParty.GainedMoraleExplained);
         }
 
         private bool IsItemGiven(float probability)

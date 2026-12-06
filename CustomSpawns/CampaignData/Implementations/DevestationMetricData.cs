@@ -26,7 +26,7 @@ namespace CustomSpawns.CampaignData.Implementations
         {
             // TODO refactor mobilePartyTrackingBehaviour so that the stateful data is in another class.
             _mobilePartyTrackingBehaviour = mobilePartyTrackingBehaviour;
-            _config = campaignDataConfigLoader.GetConfig<DevestationMetricConfig>() ?? new DevestationMetricConfig();
+            _config = campaignDataConfigLoader.GetConfig<DevestationMetricConfig>();
             _messageBoxService = messageBoxService;
             _modDebug = modDebug;
             saveInitialiser.RunCallbackOnFirstCampaignTick(OnSaveStart);
@@ -36,12 +36,13 @@ namespace CustomSpawns.CampaignData.Implementations
 
         public override void RegisterEvents()
         {
-            CampaignEvents.MapEventEnded.AddNonSerializedListener(this,
-                (e) => SafeCallWrapper.SafeCall(OnMapEventEnded, e, "DevestationMetricData.OnMapEventEnded", _messageBoxService));
-            CampaignEvents.VillageLooted.AddNonSerializedListener(this,
-                (v) => SafeCallWrapper.SafeCall(OnVillageLooted, v, "DevestationMetricData.OnVillageLooted", _messageBoxService));
-            CampaignEvents.DailyTickSettlementEvent.AddNonSerializedListener(this,
-                (s) => SafeCallWrapper.SafeCall(OnSettlementDaily, s, "DevestationMetricData.OnSettlementDaily", _messageBoxService));
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnMapEventEnded, a1, "DevestationMetricData.OnMapEventEnded"));
+            CampaignEvents.VillageLooted.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnVillageLooted, a1, "DevestationMetricData.OnVillageLooted"));
+
+            CampaignEvents.DailyTickSettlementEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnSettlementDaily, a1, "DevestationMetricData.OnSettlementDaily"));
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -84,8 +85,6 @@ namespace CustomSpawns.CampaignData.Implementations
             float increase = (e.AttackerSide.CasualtyStrength + e.DefenderSide.CasualtyStrength) * _config.FightOccuredDevestationPerPower;
 
             Settlement closestSettlement = CampaignUtils.GetClosestVillage(e.Position);
-            if (closestSettlement == null)
-                return;
 
             if (!_settlementToDevestation.ContainsKey(closestSettlement))
             {
@@ -219,10 +218,7 @@ namespace CustomSpawns.CampaignData.Implementations
 
         public float GetDevestationLerp()
         {
-            float max = GetMaximumDevestation();
-            if (max <= 0)
-                return 0f;
-            return GetAverageDevestation() / max;
+            return GetAverageDevestation() / GetMaximumDevestation();
         }
     }
 }

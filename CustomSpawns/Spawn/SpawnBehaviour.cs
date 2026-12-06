@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CustomSpawns.CampaignData.Implementations;
@@ -7,12 +7,12 @@ using CustomSpawns.Data;
 using CustomSpawns.Data.Dao;
 using CustomSpawns.Data.Dto;
 using CustomSpawns.Economics;
+using CustomSpawns.Invasions;
 using CustomSpawns.Spawn.PartySize;
 using CustomSpawns.UtilityBehaviours;
 using CustomSpawns.Utils;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Map;
-using TaleWorlds.Localization;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 
@@ -21,7 +21,7 @@ namespace CustomSpawns.Spawn
     class SpawnBehaviour : CampaignBehaviorBase
     {
         private readonly Dictionary<string, int> _numberOfSpawns;
-        private readonly Spawner _spawner;
+        private readonly SpawnGroupService _spawnGroupService;
         private readonly SpawnDao _spawnDao;
         private readonly DynamicSpawnData _dynamicSpawnData;
         private readonly DevestationMetricData _devestationMetricData;
@@ -29,13 +29,15 @@ namespace CustomSpawns.Spawn
         private readonly MessageBoxService _messageBoxService;
         private readonly DailyLogger _dailyLogger;
         private readonly ModDebug _modDebug;
+        private readonly Func<CsPartyData, bool> _hasPersistentInvasionGroup;
+        private readonly Func<string, bool> _isInvasionUnderway;
         
         #region Data Management
 
         private int _lastRedundantDataUpdate = 0;
 
         public SpawnBehaviour(
-            Spawner spawner,
+            SpawnGroupService spawnGroupService,
             SpawnDao spawnDao,
             DynamicSpawnData dynamicSpawnData,
             SaveInitialiser saveInitialiser,
@@ -44,10 +46,12 @@ namespace CustomSpawns.Spawn
             MessageBoxService messageBoxService,
             DailyLogger dailyLogger,
             ModDebug modDebug,
-            PartySizeCalculatedSubject partySizeCalculatedSubject
+            PartySizeCalculatedSubject partySizeCalculatedSubject,
+            Func<CsPartyData, bool> hasPersistentInvasion,
+            Func<string, bool> isInvasionUnderway
         )
         {
-            _spawner = spawner;
+            _spawnGroupService = spawnGroupService;
             _spawnDao = spawnDao;
             _dynamicSpawnData = dynamicSpawnData;
             _devestationMetricData = devestationMetricData;
@@ -57,10 +61,12 @@ namespace CustomSpawns.Spawn
             _numberOfSpawns = new();
             _configLoader = configLoader;
             _dailyLogger = dailyLogger;
+            _hasPersistentInvasionGroup = hasPersistentInvasion;
+            _isInvasionUnderway = isInvasionUnderway;
             saveInitialiser.RunCallbackOnFirstCampaignTick(OnSaveStart);
             // Set the party size of a custom party to the size of the actual spawned party
             // This cancels the speed malus that is applied to non-lordly parties that are too big
-            partySizeCalculatedSubject.Register(new PartySizeResizerOnFirstCalculation(spawnDao));
+            partySizeCalculatedSubject.Register(new PartySizeResizerOnFirstCalculation(spawnDao, dynamicSpawnData));
         }
 
         private void HourlyCheckData()
@@ -84,16 +90,18 @@ namespace CustomSpawns.Spawn
 
         public override void RegisterEvents()
         {
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,
-                () => SafeCallWrapper.SafeCall(DailyBehaviour, "SpawnBehaviour.DailyBehaviour", _messageBoxService));
-            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this,
-                () => SafeCallWrapper.SafeCall(HourlyBehaviour, "SpawnBehaviour.HourlyBehaviour", _messageBoxService));
-            CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this,
-                (mb) => SafeCallWrapper.SafeCall(ReplenishPartyFood, mb, "SpawnBehaviour.ReplenishPartyFood", _messageBoxService));
-            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this,
-                (mb) => SafeCallWrapper.SafeCall(OnPartyCreated, mb, "SpawnBehaviour.OnPartyCreated", _messageBoxService));
-            CampaignEvents.OnPartyRemovedEvent.AddNonSerializedListener(this,
-                (pb) => SafeCallWrapper.SafeCall(OnPartyRemoved, pb, "SpawnBehaviour.OnPartyRemoved", _messageBoxService));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(DailyBehaviour, "SpawnBehaviour.DailyBehaviour"));
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(HourlyBehaviour, "SpawnBehaviour.HourlyBehaviour"));
+            CampaignEvents.DailyTickPartyEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(ReplenishPartyFood, a1, "SpawnBehaviour.ReplenishPartyFood"));
+            CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnPartyCreated, a1, "SpawnBehaviour.OnPartyCreated"));
+            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, (a1, a2) =>
+                SafeCallWrapper.SafeCall(OnMobilePartyDestroyed, a1, a2, "SpawnBehaviour.OnMobilePartyDestroyed"));
+            CampaignEvents.OnPartyRemovedEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(OnPartyRemoved, a1, "SpawnBehaviour.OnPartyRemoved"));
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -111,9 +119,11 @@ namespace CustomSpawns.Spawn
             {
                 foreach (MobileParty mb in MobileParty.All)
                 {
-                    string id = CampaignUtils.IsolateMobilePartyStringID(mb);
-                    var spawn = _spawnDao.FindByPartyTemplateId(id);
-                    if(!string.IsNullOrEmpty(id) && spawn != null)
+                    CsPartyData? partyData = _dynamicSpawnData.GetDynamicSpawnData(mb);
+                    SpawnDto? spawn = partyData?.OwningSpawnTemplateId == null
+                        ? null
+                        : _spawnDao.FindByPartyTemplateId(partyData.OwningSpawnTemplateId);
+                    if(spawn != null)
                     {
                         HandleAIChecks(mb, spawn, mb.HomeSettlement);
                     }
@@ -137,18 +147,26 @@ namespace CustomSpawns.Spawn
         //deal with our parties being removed! Also this is more efficient ;)
         private void OnPartyRemoved(PartyBase? partyBase)
         {
-            MobileParty? mb = partyBase?.MobileParty;
-            if (mb == null)
+            HandlePartyRemoval(partyBase?.MobileParty);
+        }
+
+        private void OnMobilePartyDestroyed(MobileParty? mobileParty, PartyBase destroyer)
+        {
+            HandlePartyRemoval(mobileParty);
+        }
+
+        private void HandlePartyRemoval(MobileParty? mobileParty)
+        {
+            CsPartyData? partyData = _dynamicSpawnData.TakeDynamicSpawnData(mobileParty);
+            if (partyData == null || mobileParty == null)
                 return;
 
-            CsPartyData? partyData = _dynamicSpawnData.GetDynamicSpawnData(mb);
-            if (partyData != null && _numberOfSpawns.ContainsKey(partyData.PartyTemplateId))
+            if (TryDecrementPrimarySpawnCount(_numberOfSpawns, partyData))
             {
-                _numberOfSpawns[partyData.PartyTemplateId]--;
-                //this is a custom spawns party!!
-                OnPartyDeath(mb, partyData);
-                _modDebug.ShowMessage(mb.StringId + " has died at " + partyData.LatestClosestSettlement + ", reducing the total number to: " + _numberOfSpawns[partyData.PartyTemplateId], DebugMessageType.DeathTrack);
+                _modDebug.ShowMessage(mobileParty.StringId + " has died at " + partyData.LatestClosestSettlement + ", reducing the total number to: " + _numberOfSpawns[partyData.OwningSpawnTemplateId!], DebugMessageType.DeathTrack);
             }
+
+            OnPartyDeath(mobileParty, partyData);
         }
 
         private void ReplenishPartyFood(MobileParty mb)
@@ -177,28 +195,16 @@ namespace CustomSpawns.Spawn
             {
                 if (mb == null)
                     continue;
-                SpawnDto? spawn = _spawnDao.FindByPartyTemplateId(CampaignUtils.IsolateMobilePartyStringID(mb));
-                if (spawn == null)
-                {
-                    continue;
-                }
-                _numberOfSpawns[spawn.PartyTemplate.StringId]++;
+                TryIncrementPrimarySpawnCount(_numberOfSpawns, _dynamicSpawnData.GetDynamicSpawnData(mb));
             }
         }
         
         private float ComputeChanceSpawn(SpawnDto spawn)
         {
-            if (spawn?.PartyTemplate == null)
-                return 0f;
-
-            if (!_numberOfSpawns.ContainsKey(spawn.PartyTemplate.StringId))
-                _numberOfSpawns[spawn.PartyTemplate.StringId] = 0;
-
             float devestationLerp = _devestationMetricData.GetDevestationLerp();
-
-            int maxOnMap = spawn.MaximumOnMap > 0 ? spawn.MaximumOnMap : 1;
-            float baseChance =
-                spawn.ChanceOfSpawn + spawn.ChanceInverseConstant * (maxOnMap - _numberOfSpawns[spawn.PartyTemplate.StringId]) / maxOnMap + spawn.DevestationLinearMultiplier * devestationLerp;
+                
+            float baseChance = 
+                spawn.ChanceOfSpawn + spawn.ChanceInverseConstant * (spawn.MaximumOnMap - _numberOfSpawns[spawn.PartyTemplate.StringId]) / spawn.MaximumOnMap + spawn.DevestationLinearMultiplier * devestationLerp;
 
             float dynamicCoeff = 1;
 
@@ -218,22 +224,30 @@ namespace CustomSpawns.Spawn
                 IList<SpawnDto> spawns = _spawnDao.FindAll();
                 foreach (SpawnDto spawn in spawns)
                 {
-                    if (spawn?.PartyTemplate == null)
+                    // An invasion's reinforcements come through its own capital, not a second landing beside it.
+                    // An invasion that follows another is launched by that one's conquest, never by chance.
+                    if (spawn.Invasion != null && (_isInvasionUnderway(spawn.PartyTemplate.StringId) ||
+                                                   spawn.Invasion.FollowsInvasion != null))
+                    {
                         continue;
-
-                    if (!_numberOfSpawns.ContainsKey(spawn.PartyTemplate.StringId))
-                        _numberOfSpawns[spawn.PartyTemplate.StringId] = 0;
+                    }
 
                     for (int i = 0; i < spawn.RepeatSpawnRolls; i++)
                     {
-                        if (_numberOfSpawns[spawn.PartyTemplate.StringId] <= spawn.MaximumOnMap && (spawn.MinimumNumberOfDaysUntilSpawn < (int)Math.Ceiling(Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow)))
+                        // MaximumConcurrentPrimaries is what this test keeps on the map.
+                        if (_numberOfSpawns[spawn.PartyTemplate.StringId] < spawn.MaximumConcurrentPrimaries && (spawn.MinimumNumberOfDaysUntilSpawn < (int)Math.Ceiling(Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow)))
                         {
                             float currentChanceOfSpawn = ComputeChanceSpawn(spawn);
-                            if (!_configLoader.Config.IsAllSpawnMode && 
-                                (float)rand.NextDouble() >= currentChanceOfSpawn * _configLoader.Config.SpawnChanceFlatMultiplier)
-                                continue;
+                            float spawnChanceFlatMultiplier = _configLoader.Config.SpawnChanceFlatMultiplier;
+                            float chanceRoll = (float)rand.NextDouble();
+                            if (!_configLoader.Config.IsAllSpawnMode)
+                            {
+                                if (chanceRoll >= currentChanceOfSpawn * spawnChanceFlatMultiplier)
+                                    continue;
+                            }
 
-                            var spawnSettlement = GetSpawnSettlement(spawn, (s => spawn.MinimumDevestationToSpawn > _devestationMetricData.GetDevestation(s)), rand);
+                            Clan configuredSpawnClan = GetConfiguredSpawnClan(spawn, rand);
+                            var spawnSettlement = GetSpawnSettlement(spawn, configuredSpawnClan, (s => spawn.MinimumDevestationToSpawn > _devestationMetricData.GetDevestation(s)), rand);
                             //spawn nao!
 
                             if (spawnSettlement == null)
@@ -243,21 +257,11 @@ namespace CustomSpawns.Spawn
                                 break;
                             }
 
-                            MobileParty spawnedParty = _spawner.SpawnParty(spawnSettlement, spawn.SpawnClan, spawn.PartyTemplate, new TextObject(spawn.Name));
+                            Clan spawnClan = GetSpawnClan(spawn, spawnSettlement, configuredSpawnClan);
+                            MobileParty spawnedParty = _spawnGroupService.Spawn(spawn, spawnSettlement, spawnClan);
                             if (spawnedParty == null)
                                 return;
                             _numberOfSpawns[spawn.PartyTemplate.StringId]++; //increment for can spawn and chance modifications
-                                                           //dynamic data registration
-                            //AI Checks!
-                            HandleAIChecks(spawnedParty, spawn, spawnSettlement);
-                            //accompanying spawns
-                            foreach (var accomp in spawn.SpawnAlongWith)
-                            {
-                                MobileParty juniorParty = _spawner.SpawnParty(spawnSettlement, spawn.SpawnClan, accomp.templateObject, new TextObject(accomp.name));
-                                if (juniorParty == null)
-                                    continue;
-                                HandleAIChecks(juniorParty, spawn, spawnSettlement); //junior party has same AI behaviour as main party. TODO in future add some junior party AI and reconstruction.
-                            }
                             //message if available
                             if (spawn.SpawnMessage != null)
                             {
@@ -270,7 +274,8 @@ namespace CustomSpawns.Spawn
                                 //    isSpawnSoundPlaying = true;
                                 //}
                             }
-                            _dailyLogger.ReportSpawn(spawnedParty, currentChanceOfSpawn);
+                            _dailyLogger.ReportSpawn(spawnedParty, spawn, spawnSettlement, spawnClan, currentChanceOfSpawn,
+                                spawnChanceFlatMultiplier, chanceRoll, i + 1, _numberOfSpawns[spawn.PartyTemplate.StringId]);
                         }
                         else
                         {
@@ -299,7 +304,11 @@ namespace CustomSpawns.Spawn
 
         private void HandleDeathMessage(MobileParty mobileParty, CsPartyData partyData)
         {
-            SpawnDto? spawn = _spawnDao.FindByPartyTemplateId(partyData.PartyTemplateId);
+            if (ShouldSuppressDeathMessage(partyData, _hasPersistentInvasionGroup))
+                return;
+            SpawnDto? spawn = partyData.OwningSpawnTemplateId == null
+                ? null
+                : _spawnDao.FindByPartyTemplateId(partyData.OwningSpawnTemplateId);
             if (spawn?.DeathMessage != null)
             {
                 UX.ShowMessage(spawn.DeathMessage.Information, spawn.DeathMessage.Color,
@@ -307,56 +316,25 @@ namespace CustomSpawns.Spawn
             }
         }
 
+        public static bool ShouldSuppressDeathMessage(CsPartyData partyData,
+            Func<CsPartyData, bool> hasPersistentInvasion)
+        {
+            return partyData.IsAdopted ||
+                   (partyData.IsPrimarySpawn && hasPersistentInvasion(partyData));
+        }
+
         #endregion
         
         private void HandleAIChecks(MobileParty mb, SpawnDto dto, Settlement spawnedSettlement) //TODO handle sub parties being reconstructed!
         {
-            try
-            {
-                bool invalid = false;
-                Dictionary<string, bool> aiRegistrations = new();
-                if (dto.PatrolAroundSpawn)
-                {
-                    bool success = AI.AIManager.HourlyPatrolAroundSpawn.RegisterParty(mb, spawnedSettlement);
-                    aiRegistrations.Add("Patrol around spawn behaviour: ", success);
-                    invalid = invalid ? true : !success;
-                }
-                if (dto.AttackClosestIfIdleForADay)
-                {
-                    bool success = AI.AIManager.AttackClosestIfIdleForADayBehaviour.RegisterParty(mb);
-                    aiRegistrations.Add("Attack Closest Settlement If Idle for A Day Behaviour: ", success);
-                    invalid = invalid ? true : !success;
-                }
-                if (dto.PatrolAroundClosestLestInterruptedAndSwitch.isValidData)
-                {
-                    bool success = AI.AIManager.PatrolAroundClosestLestInterruptedAndSwitchBehaviour.RegisterParty(mb, 
-                        new AI.PatrolAroundClosestLestInterruptedAndSwitchBehaviour.PatrolAroundClosestLestInterruptedAndSwitchBehaviourData(mb, dto.PatrolAroundClosestLestInterruptedAndSwitch));
-                    aiRegistrations.Add("Patrol Around Closest Lest Interrupted And Switch Behaviour: ", success);
-                    invalid = invalid ? true : !success;
-                }
-                if (invalid && _configLoader.Config.IsDebugMode)
-                {
-                    _messageBoxService.ShowMessage("Custom Spawns AI XML registration error has occured. The party being registered was: " + mb.StringId +
-                                                       "\n Here is more info about the behaviours being registered: \n" + String.Join("\n", aiRegistrations.Keys));
-                }
-            }
-            catch (System.Exception e)
-            {
-                _messageBoxService.ShowCustomSpawnsErrorMessage(e);
-            }
+            // mb.SetMovePatrolAroundPoint(mb.Position, mb.NavigationCapability);
         }
-        private Settlement GetSpawnSettlement(SpawnDto dto, Func<Settlement , bool> exceptionPredicate, Random rand = null)
+
+        private Settlement GetSpawnSettlement(SpawnDto dto, Clan spawnClan, Func<Settlement , bool> exceptionPredicate, Random rand = null)
         {
             if (rand == null)
                 rand = new Random();
 
-
-            Clan spawnClan = dto.SpawnClan;
-            //deal with override of spawn clan.
-            if (dto.OverridenSpawnClan.Count != 0)
-            {
-                spawnClan = dto.OverridenSpawnClan[rand.Next(0, dto.OverridenSpawnClan.Count)];
-            }
             //check for one hideout
             Settlement firstHideout = null;
             if (_configLoader.Config.SpawnAtOneHideout)
@@ -393,6 +371,52 @@ namespace CustomSpawns.Spawn
             List<Settlement> hideouts = Settlement.All.Where(settlement => settlement.IsHideout).ToList();
             Settlement spawnSettlement = _configLoader.Config.SpawnAtOneHideout ? firstHideout : (dto.TrySpawnAtList.Count == 0 ? CampaignUtils.GetNearestSettlement(hideouts, parties) : null);
             return spawnSettlement;
+        }
+
+        public static bool TryDecrementPrimarySpawnCount(IDictionary<string, int> numberOfSpawns, CsPartyData partyData)
+        {
+            if (!partyData.IsPrimarySpawn || partyData.OwningSpawnTemplateId == null
+                                          || !numberOfSpawns.ContainsKey(partyData.OwningSpawnTemplateId))
+            {
+                return false;
+            }
+
+            numberOfSpawns[partyData.OwningSpawnTemplateId]--;
+            return true;
+        }
+
+        public static bool TryIncrementPrimarySpawnCount(IDictionary<string, int> numberOfSpawns,
+            CsPartyData? partyData)
+        {
+            if (partyData == null || !partyData.IsPrimarySpawn || partyData.OwningSpawnTemplateId == null
+                                  || !numberOfSpawns.ContainsKey(partyData.OwningSpawnTemplateId))
+            {
+                return false;
+            }
+
+            numberOfSpawns[partyData.OwningSpawnTemplateId]++;
+            return true;
+        }
+
+        public static T ResolveSpawnClan<T>(bool inheritClanFromSettlement, T configuredSpawnClan, T? settlementOwnerClan)
+            where T : class
+        {
+            return inheritClanFromSettlement && settlementOwnerClan != null ? settlementOwnerClan : configuredSpawnClan;
+        }
+
+        private static Clan GetSpawnClan(SpawnDto dto, Settlement spawnSettlement, Clan configuredSpawnClan)
+        {
+            return ResolveSpawnClan(dto.InheritClanFromSettlement, configuredSpawnClan, spawnSettlement.OwnerClan);
+        }
+
+        private static Clan GetConfiguredSpawnClan(SpawnDto dto, Random rand)
+        {
+            if (dto.OverridenSpawnClan.Count != 0)
+            {
+                return dto.OverridenSpawnClan[rand.Next(0, dto.OverridenSpawnClan.Count)];
+            }
+
+            return dto.SpawnClan;
         }
     }
 }

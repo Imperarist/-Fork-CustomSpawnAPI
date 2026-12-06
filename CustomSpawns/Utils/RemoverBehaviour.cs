@@ -11,7 +11,8 @@ namespace CustomSpawns.Utils
     {
         public override void RegisterEvents()
         {
-            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, RemoverBehaviourFunc);
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(RemoverBehaviourFunc, "RemoverBehaviour.RemoverBehaviourFunc"));
         }
 
         public override void SyncData(IDataStore dataStore)

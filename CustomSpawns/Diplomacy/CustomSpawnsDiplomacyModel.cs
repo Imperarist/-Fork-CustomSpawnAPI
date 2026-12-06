@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CustomSpawns.CampaignData.Implementations;
+using CustomSpawns.Invasions.Alliances;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.BarterSystem;
@@ -15,15 +16,21 @@ namespace CustomSpawns.Diplomacy
     {
         private readonly DiplomacyModel _diplomacyModel;
         private readonly CustomSpawnsDiplomacyProvider _customSpawnsDiplomacyProvider;
-        private readonly NonMercenaryCustomSpawnsFactionsProvider _nonMercenaryCustomSpawnsFactionsProvider;
+        private readonly ForceNoKingdomScoreProvider _forceNoKingdomScoreProvider;
         private readonly DailyLogger _dailyLogger;
+        private readonly IFactionWarStanceProvider _factionWarStanceProvider;
 
-        public CustomSpawnsDiplomacyModel(DiplomacyModel diplomacyModel, CustomSpawnsDiplomacyProvider customSpawnsDiplomacyProvider, DailyLogger dailyLogger, NonMercenaryCustomSpawnsFactionsProvider nonMercenaryCustomSpawnsFactionsProvider)
+        // What vanilla answers for a war it rules out, such as one against a realm too far away to reach.
+        private const float RuledOutWarScore = -1000000f;
+
+        public CustomSpawnsDiplomacyModel(DiplomacyModel diplomacyModel, CustomSpawnsDiplomacyProvider customSpawnsDiplomacyProvider, DailyLogger dailyLogger, NonMercenaryCustomSpawnsFactionsProvider nonMercenaryCustomSpawnsFactionsProvider,
+            IFactionWarStanceProvider factionWarStanceProvider)
         {
             _diplomacyModel = diplomacyModel;
+            _factionWarStanceProvider = factionWarStanceProvider;
             _customSpawnsDiplomacyProvider = customSpawnsDiplomacyProvider;
             _dailyLogger = dailyLogger;
-            _nonMercenaryCustomSpawnsFactionsProvider = nonMercenaryCustomSpawnsFactionsProvider;
+            _forceNoKingdomScoreProvider = new ForceNoKingdomScoreProvider(nonMercenaryCustomSpawnsFactionsProvider);
         }
 
         public override float GetStrengthThresholdForNonMutualWarsToBeIgnoredToJoinKingdom(Kingdom kingdomToJoin)
@@ -31,9 +38,9 @@ namespace CustomSpawns.Diplomacy
             return _diplomacyModel.GetStrengthThresholdForNonMutualWarsToBeIgnoredToJoinKingdom(kingdomToJoin);
         }
 
-        public override float GetRelationIncreaseFactor(Hero hero1, Hero hero2, float relationValue)
+        public override int GetEffectiveRelationChange(Hero originalHero, Hero originalGainedRelationWith, int relationChange)
         {
-            return _diplomacyModel.GetRelationIncreaseFactor(hero1, hero2, relationValue);
+            return _diplomacyModel.GetEffectiveRelationChange(originalHero, originalGainedRelationWith, relationChange);
         }
 
         public override int GetInfluenceAwardForSettlementCapturer(Settlement settlement)
@@ -58,17 +65,20 @@ namespace CustomSpawns.Diplomacy
 
         public override float GetScoreOfClanToJoinKingdom(Clan clan, Kingdom kingdom)
         {
-            return _diplomacyModel.GetScoreOfClanToJoinKingdom(clan, kingdom);
+            return _forceNoKingdomScoreProvider.GetJoinScore(clan.StringId,
+                () => _diplomacyModel.GetScoreOfClanToJoinKingdom(clan, kingdom));
         }
 
         public override float GetScoreOfClanToLeaveKingdom(Clan clan, Kingdom kingdom)
         {
-            return _diplomacyModel.GetScoreOfClanToLeaveKingdom(clan, kingdom);
+            return _forceNoKingdomScoreProvider.GetLeaveScore(clan.StringId,
+                () => _diplomacyModel.GetScoreOfClanToLeaveKingdom(clan, kingdom));
         }
 
         public override float GetScoreOfKingdomToGetClan(Kingdom kingdom, Clan clan)
         {
-            return _diplomacyModel.GetScoreOfKingdomToGetClan(kingdom, clan);
+            return _forceNoKingdomScoreProvider.GetJoinScore(clan.StringId,
+                () => _diplomacyModel.GetScoreOfKingdomToGetClan(kingdom, clan));
         }
 
         public override float GetScoreOfKingdomToSackClan(Kingdom kingdom, Clan clan)
@@ -78,27 +88,20 @@ namespace CustomSpawns.Diplomacy
 
         public override float GetScoreOfMercenaryToJoinKingdom(Clan clan, Kingdom kingdom)
         {
-            if (_nonMercenaryCustomSpawnsFactionsProvider.GetNonMercenaryCustomSpawnsFactions().Contains(clan.StringId))
-            {
-                return 0f;
-            }
-            
-            return _diplomacyModel.GetScoreOfMercenaryToJoinKingdom(clan, kingdom);
+            return _forceNoKingdomScoreProvider.GetJoinScore(clan.StringId,
+                () => _diplomacyModel.GetScoreOfMercenaryToJoinKingdom(clan, kingdom));
         }
 
         public override float GetScoreOfMercenaryToLeaveKingdom(Clan clan, Kingdom kingdom)
         {
-            if (_nonMercenaryCustomSpawnsFactionsProvider.GetNonMercenaryCustomSpawnsFactions().Contains(clan.StringId))
-            {
-                return 1f;
-            }
-            
-            return _diplomacyModel.GetScoreOfMercenaryToJoinKingdom(clan, kingdom);
+            return _forceNoKingdomScoreProvider.GetLeaveScore(clan.StringId,
+                () => _diplomacyModel.GetScoreOfMercenaryToLeaveKingdom(clan, kingdom));
         }
 
         public override float GetScoreOfKingdomToHireMercenary(Kingdom kingdom, Clan mercenaryClan)
         {
-            return _diplomacyModel.GetScoreOfKingdomToHireMercenary(kingdom, mercenaryClan);
+            return _forceNoKingdomScoreProvider.GetJoinScore(mercenaryClan.StringId,
+                () => _diplomacyModel.GetScoreOfKingdomToHireMercenary(kingdom, mercenaryClan));
         }
 
         public override float GetScoreOfKingdomToSackMercenary(Kingdom kingdom, Clan mercenaryClan)
@@ -110,19 +113,43 @@ namespace CustomSpawns.Diplomacy
             out TextObject reason, bool includeReason = false)
         {
             return _diplomacyModel.GetScoreOfDeclaringPeaceForClan(factionDeclaresPeace, factionDeclaredPeace,
-                evaluatingClan, out reason, includeReason);
+                evaluatingClan, out reason, includeReason) -
+                _factionWarStanceProvider.FindThreat(factionDeclaresPeace, factionDeclaredPeace) +
+                _factionWarStanceProvider.FindCoalitionThreat(factionDeclaresPeace, factionDeclaredPeace);
         }
 
+        /**
+         * A kingdom does not make peace with an invader it fears as readily as it went to war with it, and makes it
+         * all the more readily with a kingdom that stands with it against one.
+         */
         public override float GetScoreOfDeclaringPeace(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace)
         {
-            return _diplomacyModel.GetScoreOfDeclaringPeace(factionDeclaresPeace, factionDeclaredPeace);
+            return _diplomacyModel.GetScoreOfDeclaringPeace(factionDeclaresPeace, factionDeclaredPeace) -
+                   _factionWarStanceProvider.FindThreat(factionDeclaresPeace, factionDeclaredPeace) +
+                   _factionWarStanceProvider.FindCoalitionThreat(factionDeclaresPeace, factionDeclaredPeace);
         }
 
+        /**
+         * Vanilla lets either side of a war make the peace alone, so neither a coalition nor the line it stands
+         * against may: a line beaten back would otherwise buy peace from the kingdoms fighting it one by one.
+         */
         public override bool IsPeaceSuitable(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace)
         {
-            if (_customSpawnsDiplomacyProvider.ShouldBeAtPeace(factionDeclaresPeace, factionDeclaredPeace))
+            InvasionWarStance stance = _factionWarStanceProvider.FindStance(factionDeclaresPeace, factionDeclaredPeace);
+            if (stance == InvasionWarStance.War ||
+                _factionWarStanceProvider.IsAtCoalitionWar(factionDeclaresPeace, factionDeclaredPeace))
             {
-                _dailyLogger.Info("Forcing " + factionDeclaresPeace.Name + " and " + factionDeclaredPeace.Name + " to make war after peace was made due to diplomacy data");
+                return false;
+            }
+
+            if (stance == InvasionWarStance.Peace)
+            {
+                return true;
+            }
+
+            if (stance == InvasionWarStance.Policy && _customSpawnsDiplomacyProvider.ShouldBeAtPeace(factionDeclaresPeace, factionDeclaredPeace))
+            {
+                _dailyLogger.Info("Forcing " + factionDeclaresPeace.Name + " and " + factionDeclaredPeace.Name + " to make peace due to diplomacy data");
                 return true;
             }
 
@@ -132,7 +159,20 @@ namespace CustomSpawns.Diplomacy
         public override float GetScoreOfDeclaringWar(IFaction factionDeclaresWar, IFaction factionDeclaredWar, Clan evaluatingClan,
             out TextObject reason, bool includeReason = false)
         {
-            return _diplomacyModel.GetScoreOfDeclaringWar(factionDeclaresWar, factionDeclaredWar, evaluatingClan, out reason,  includeReason);
+            float score = _diplomacyModel.GetScoreOfDeclaringWar(factionDeclaresWar, factionDeclaredWar,
+                evaluatingClan, out reason, includeReason);
+
+            // Allied invasions never vote to fight each other, nor kingdoms banded together against an invader.
+            if (_factionWarStanceProvider.FindStance(factionDeclaresWar, factionDeclaredWar) == InvasionWarStance.Peace ||
+                _factionWarStanceProvider.FindCoalitionThreat(factionDeclaresWar, factionDeclaredWar) > 0f)
+            {
+                return RuledOutWarScore;
+            }
+
+            // The threat never brings a kingdom to a war vanilla rules out, so only an invader's neighbours feel it.
+            return score <= RuledOutWarScore
+                ? score
+                : score + _factionWarStanceProvider.FindThreat(factionDeclaresWar, factionDeclaredWar);
         }
 
         public override ExplainedNumber GetWarProgressScore(IFaction factionDeclaresWar, IFaction factionDeclaredWar,
@@ -311,13 +351,40 @@ namespace CustomSpawns.Diplomacy
             return _diplomacyModel.GetDefaultDiplomaticStance(faction1, faction2);
         }
 
+        /**
+         * A constant war holds whichever side is asked first. The rule that keeps the player from declaring war
+         * or peace on a Custom Spawns clan answers only with the player first, so a clan set to fight everyone
+         * would otherwise show as hostile while the native checks that put the player first (attacking a party,
+         * AI pursuit) see peace and declare the war on the player's behalf.
+         */
         public override bool IsAtConstantWar(IFaction attacker, IFaction enemy)
         {
+            if (IsAtConstantWarAsked(attacker, enemy))
+            {
+                return true;
+            }
+
+            return attacker != null && enemy != null && IsAtConstantWarAsked(enemy, attacker);
+        }
+
+        private bool IsAtConstantWarAsked(IFaction attacker, IFaction enemy)
+        {
+            InvasionWarStance stance = _factionWarStanceProvider.FindStance(attacker, enemy);
+            if (stance != InvasionWarStance.Policy)
+            {
+                return stance == InvasionWarStance.War;
+            }
+
             if (_customSpawnsDiplomacyProvider.ShouldBeAtConstantWar(attacker, enemy))
             {
                 return true;
             }
-            
+
+            if (_customSpawnsDiplomacyProvider.ShouldBeAtPeace(attacker, enemy))
+            {
+                return false;
+            }
+
             return _diplomacyModel.IsAtConstantWar(attacker, enemy);
         }
 
@@ -328,7 +395,6 @@ namespace CustomSpawns.Diplomacy
         public override int MinimumRelationWithConversationCharacterToJoinKingdom => _diplomacyModel.MinimumRelationWithConversationCharacterToJoinKingdom;
         public override int GiftingTownRelationshipBonus => _diplomacyModel.GiftingTownRelationshipBonus;
         public override int GiftingCastleRelationshipBonus => _diplomacyModel.GiftingCastleRelationshipBonus;
-        public override float WarDeclarationScorePenaltyAgainstAllies => _diplomacyModel.WarDeclarationScorePenaltyAgainstAllies;
-        public override float WarDeclarationScoreBonusAgainstEnemiesOfAllies => _diplomacyModel.WarDeclarationScoreBonusAgainstEnemiesOfAllies;
+        public override float WarDeclarationScorePenaltyAgainstTradePartners => _diplomacyModel.WarDeclarationScorePenaltyAgainstTradePartners;
     }
 }

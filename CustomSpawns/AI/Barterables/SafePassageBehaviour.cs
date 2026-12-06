@@ -1,7 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using CustomSpawns.Utils;
+using System.Collections.Generic;
 using CustomSpawns.Data.Dao;
-using CustomSpawns.Data.Dto;
-using CustomSpawns.Utils;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.BarterSystem;
 using TaleWorlds.CampaignSystem.BarterSystem.Barterables;
@@ -12,18 +11,16 @@ namespace CustomSpawns.AI.Barterables
     public class SafePassageBehaviour : CampaignBehaviorBase
     {
         private SpawnDao _spawnDao;
-        private readonly MessageBoxService _messageBoxService;
 
-        public SafePassageBehaviour(SpawnDao spawnDao, MessageBoxService messageBoxService)
+        public SafePassageBehaviour(SpawnDao spawnDao)
         {
             _spawnDao = spawnDao;
-            _messageBoxService = messageBoxService;
         }
-
+        
         public override void RegisterEvents()
         {
-            CampaignEvents.BarterablesRequested.AddNonSerializedListener(this,
-                (bd) => SafeCallWrapper.SafeCall(SwapSafePassageImplementation, bd, "SafePassageBehaviour.SwapSafePassageImplementation", _messageBoxService));
+            CampaignEvents.BarterablesRequested.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(SwapSafePassageImplementation, a1, "SafePassageBehaviour.SwapSafePassageImplementation"));
         }
 
         private void SwapSafePassageImplementation(BarterData barterData)
@@ -36,19 +33,25 @@ namespace CustomSpawns.AI.Barterables
                     continue;
                 }
                 var safePassage = barterables[index];
-                SpawnDto? spawnDto = _spawnDao.FindByPartyTemplateId(barterables[index].OriginalParty.MobileParty.StringId);
+                bool isCustomSpawnsParty = IsCustomSpawnsParty(safePassage.OriginalParty.MobileParty);
                 // If a vanilla minor faction is at war against all kingdoms then bartering for safe passage will also crash 
-                if (spawnDto == null && !safePassage.OriginalParty.MapFaction.IsMinorFaction)
+                if (!isCustomSpawnsParty && !safePassage.OriginalParty.MapFaction.IsMinorFaction)
                 {
                     return;
                 }
                 CustomSpawnSafePassageBarterable customSpawnCustomSpawnSafePassage = new(safePassage.OriginalOwner,
-                    Hero.MainHero, safePassage.OriginalParty, PartyBase.MainParty);
+                    Hero.MainHero, safePassage.OriginalParty, PartyBase.MainParty, isCustomSpawnsParty);
                 customSpawnCustomSpawnSafePassage.Initialize(safePassage.Group, safePassage.IsContextDependent);
                 customSpawnCustomSpawnSafePassage.SetIsOffered(safePassage.IsOffered);
                 barterables[index] = customSpawnCustomSpawnSafePassage;
                 return;
             }
+        }
+
+        private bool IsCustomSpawnsParty(MobileParty mobileParty)
+        {
+            return CustomSpawnSafePassageBarterable.IsCustomSpawnsParty(mobileParty.StringId,
+                _spawnDao.FindAllPartyTemplateId(), _spawnDao.FindAllSubPartyTemplateId());
         }
 
         public override void SyncData(IDataStore dataStore) {}

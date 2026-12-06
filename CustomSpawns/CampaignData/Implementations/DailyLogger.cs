@@ -1,10 +1,7 @@
 using System;
+using System.Globalization;
 using System.IO;
-using CustomSpawns.CampaignData.Config;
-using CustomSpawns.Data;
-using CustomSpawns.Data.Dao;
 using CustomSpawns.Data.Dto;
-using CustomSpawns.Spawn;
 using CustomSpawns.Utils;
 using NLog;
 using NLog.Config;
@@ -20,62 +17,75 @@ namespace CustomSpawns.CampaignData.Implementations
     {
         static DailyLogger()
         {
-            var config = new LoggingConfiguration();
-
             var assemblyFolder = Path.GetDirectoryName(typeof(DailyLogger).Assembly.Location);
             var modRootFolder = Path.GetFullPath(Path.Combine(assemblyFolder, "..", ".."));
+
+            // NLog.config sets the levels and targets; it finds the mod's folder through this item.
+            GlobalDiagnosticsContext.Set("modRoot", modRootFolder);
+            var configPath = Path.Combine(modRootFolder, "ModuleData", "NLog.config");
+            var config = File.Exists(configPath)
+                ? new XmlLoggingConfiguration(configPath)
+                : DefaultConfiguration(modRootFolder);
+#if DEBUG
+            // A debug build logs at Debug at least, whatever NLog.config says.
+            foreach (var rule in config.LoggingRules)
+            {
+                if (!rule.IsLoggingEnabledForLevel(LogLevel.Debug))
+                {
+                    rule.EnableLoggingForLevels(LogLevel.Debug, LogLevel.Fatal);
+                }
+            }
+#endif
+            LogManager.Configuration = config;
+        }
+
+        private static LoggingConfiguration DefaultConfiguration(string modRootFolder)
+        {
+            var config = new LoggingConfiguration();
             var logFilePath = Path.Combine(modRootFolder, "Logs", "${shortdate}.log");
 
             var logfile = new FileTarget("logfile")
             {
                 FileName = logFilePath,
-                Layout = "${longdate}|${level:uppercase=true}|${logger}|${message}",
+                Layout = "${longdate}|${level:uppercase=true}|${logger}|${message}${onexception:inner=${newline}${exception:format=tostring}}",
                 CreateDirs = true,
                 AutoFlush = true
             };
 
             var logconsole = new ConsoleTarget("logconsole")
             {
-                Layout = "${longdate}|${level:uppercase=true}|${logger}|${message}"
+                Layout = "${longdate}|${level:uppercase=true}|${logger}|${message}${onexception:inner=${newline}${exception:format=tostring}}"
             };
 
             config.AddRule(LogLevel.Info, LogLevel.Fatal, logfile);
             config.AddRule(LogLevel.Info, LogLevel.Fatal, logconsole);
 
-            LogManager.Configuration = config;
+            return config;
         }
 
         private static readonly ILogger Logger = LogManager.GetCurrentClassLogger();
         private int _dayCount;
-        private readonly DynamicSpawnData _dynamicSpawnData;
         private readonly DevestationMetricData _devestationMetricData;
-        private readonly DailyLoggerConfig _config;
         private readonly MessageBoxService _messageBoxService;
-        private readonly SpawnDao _spawnDao;
 
-        public DailyLogger(DevestationMetricData devestationMetricData, DynamicSpawnData dynamicSpawnData,
-            CampaignDataConfigLoader campaignDataConfigLoader, MessageBoxService messageBoxService,
-            SpawnDao spawnDao)
+        public DailyLogger(DevestationMetricData devestationMetricData, MessageBoxService messageBoxService)
         {
             _devestationMetricData = devestationMetricData;
-            _dynamicSpawnData = dynamicSpawnData;
-            _config = campaignDataConfigLoader.GetConfig<DailyLoggerConfig>();
             _messageBoxService = messageBoxService;
-            _spawnDao = spawnDao;
         }
 
         public override void RegisterEvents()
         {
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this,
-                () => SafeCallWrapper.SafeCall(OnAfterDailyTick, "DailyLogger.OnAfterDailyTick", _messageBoxService));
-            CampaignEvents.WarDeclared.AddNonSerializedListener(this,
-                (f1, f2, r) => { try { OnWarDeclared(f1, f2, r); } catch (System.Exception e) { _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "DailyLogger.OnWarDeclared"); } });
-            CampaignEvents.MakePeace.AddNonSerializedListener(this,
-                (f1, f2, r) => { try { OnPeaceMade(f1, f2, r); } catch (System.Exception e) { _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "DailyLogger.OnPeaceMade"); } });
-            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this,
-                (c, k1, k2, d, b) => { try { ClanChangedKingdom(c, k1, k2, d, b); } catch (System.Exception e) { _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "DailyLogger.ClanChangedKingdom"); } });
-            CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this,
-                (s, b, n, o, h, d) => { try { OnSettlementChange(s, b, n, o, h, d); } catch (System.Exception e) { _messageBoxService?.ShowCustomSpawnsErrorMessage(e, "DailyLogger.OnSettlementChange"); } });
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () =>
+                SafeCallWrapper.SafeCall(OnAfterDailyTick, "DailyLogger.OnAfterDailyTick"));
+            CampaignEvents.WarDeclared.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnWarDeclared, a1, a2, a3, "DailyLogger.OnWarDeclared"));
+            CampaignEvents.MakePeace.AddNonSerializedListener(this, (a1, a2, a3) =>
+                SafeCallWrapper.SafeCall(OnPeaceMade, a1, a2, a3, "DailyLogger.OnPeaceMade"));
+            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, (a1, a2, a3, a4, a5) =>
+                SafeCallWrapper.SafeCall(ClanChangedKingdom, a1, a2, a3, a4, a5, "DailyLogger.ClanChangedKingdom"));
+            CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, (a1, a2, a3, a4, a5, a6) =>
+                SafeCallWrapper.SafeCall(OnSettlementChange, a1, a2, a3, a4, a5, a6, "DailyLogger.OnSettlementChange"));
         }
 
         public override void SyncData(IDataStore dataStore) { }
@@ -89,13 +99,23 @@ namespace CustomSpawns.CampaignData.Implementations
         {
             WriteString(s);
         }
-        
+
+        public void Trace(string s)
+        {
+            WriteString(s, LogLevel.Trace);
+        }
+
         private void WriteString(string s)
+        {
+            WriteString(s, LogLevel.Info);
+        }
+
+        private void WriteString(string s, LogLevel level)
         {
             try
             {
                 var line = string.Format("Campaign Day {0}| {1}", _dayCount, s);
-                Logger.Info(line);
+                Logger.Log(level, line);
             }
             catch (System.Exception ex)
             {
@@ -140,45 +160,40 @@ namespace CustomSpawns.CampaignData.Implementations
             }
         }
 
-        public void ReportSpawn(MobileParty spawned, float chanceOfSpawnBeforeSpawn)
+        public void ReportSpawn(MobileParty spawnedParty, SpawnDto spawn, Settlement spawnSettlement, Clan spawnClan,
+            float calculatedChance, float flatMultiplier, float? chanceRoll, int rollNumber, int numberOnMap)
         {
-            float spawnedPartyStrength = spawned.Party.CalculateCurrentStrength();
-            if (spawnedPartyStrength < _config.MinimumSpawnLogValue || chanceOfSpawnBeforeSpawn > _config.MinimumRarityToLog)
-                return;
-
-            string msg = "New Spawn: " + spawned.StringId +
-                "\nTotal Strength:" + spawnedPartyStrength +
-                "\nChance of Spawn: " + chanceOfSpawnBeforeSpawn;
-
-            string? partyTemplateId = _dynamicSpawnData.GetDynamicSpawnData(spawned)?.PartyTemplateId;
-            if (partyTemplateId == null)
-            {
-                return;
-            }
-            SpawnDto? spawn = _spawnDao.FindByPartyTemplateId(partyTemplateId);
-            if (spawn == null)
-            {
-                return;
-            }
-            
-            if (spawn.DynamicSpawnChanceEffect > 0)
-            {
-                msg += "\nDynamic Spawn Chance Effect: " + spawn.DynamicSpawnChanceEffect;
-                msg += "\nDynamic Spawn Chance Base Value During Spawn: " + DataUtils.GetCurrentDynamicSpawnCoeff(spawn.DynamicSpawnChancePeriod);
-            }
-
-            var spawnSettlement = _dynamicSpawnData.GetDynamicSpawnData(spawned).LatestClosestSettlement;
-
-            if (spawnSettlement.IsVillage)
-            {
-                msg += "\nDevestation at spawn settlement: " +
-                       _devestationMetricData.GetDevestation(spawnSettlement);
-            }
-
-
-            msg += "\n";
+            float effectiveChance = calculatedChance * flatMultiplier;
+            string chanceRollText = chanceRoll.HasValue ? FormatPercentage(chanceRoll.Value) : "forced";
+            string msg = "Party spawned" +
+                " | party_id=" + spawnedParty.StringId +
+                " | template_id=" + spawn.PartyTemplate.StringId +
+                " | spawn_name=" + spawn.Name +
+                " | clan_id=" + spawnClan.StringId +
+                " | clan_name=" + spawnClan.Name +
+                " | settlement_id=" + spawnSettlement.StringId +
+                " | settlement_name=" + spawnSettlement.Name +
+                " | roll=" + rollNumber + "/" + spawn.RepeatSpawnRolls +
+                " | random_roll=" + chanceRollText +
+                " | configured_chance=" + FormatPercentage(spawn.ChanceOfSpawn) +
+                " | calculated_chance=" + FormatPercentage(calculatedChance) +
+                " | flat_multiplier=" + FormatNumber(flatMultiplier) +
+                " | effective_chance=" + FormatPercentage(effectiveChance) +
+                " | on_map=" + numberOnMap + "/" + spawn.MaximumOnMap +
+                " | strength=" + FormatNumber(spawnedParty.Party.CalculateCurrentStrength()) +
+                " | devastation=" + FormatNumber(_devestationMetricData.GetDevestation(spawnSettlement));
 
             WriteString(msg);
+        }
+
+        private static string FormatPercentage(float probability)
+        {
+            return FormatNumber(probability * 100) + "%";
+        }
+
+        private static string FormatNumber(float value)
+        {
+            return value.ToString("0.0000", CultureInfo.InvariantCulture);
         }
     }
 }

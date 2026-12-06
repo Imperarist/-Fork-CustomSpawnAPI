@@ -315,9 +315,8 @@ namespace CustomSpawns.Dialogues
                     _messageBoxService.ShowMessage("CustomSpawns: Cannot execute Surrender consequence - adversary or player party is null.");
                     return;
                 }
-
                 param.PlayerParty.Party.AddPrisoners(param.AdversaryParty.Party.MemberRoster);
-
+                
                 DestroyPartyAction.Apply(param.PlayerParty.Party, param.AdversaryParty);
                 UX.ShowMessage(new TextObject("{=SpawnAPIMsg001}You have taken your enemies prisoner.").ToString(), TaleWorlds.Library.Colors.Green);
                 end_conversation_consequence_delegate(param);

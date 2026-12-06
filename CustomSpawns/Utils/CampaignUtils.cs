@@ -161,7 +161,7 @@ namespace CustomSpawns.Utils
             return min;
         }
 
-        public static Settlement GetClosestNonHostileCityAmong(MobileParty mb, List<SpawnSettlementType> preferredTypes = null, Settlement exception = null)
+        public static Settlement GetClosestNonHostileCityAmong(MobileParty mb, IReadOnlyList<SpawnSettlementType> preferredTypes = null, Settlement exception = null)
         {
             List<Settlement> viableSettlements = new List<Settlement>();
             foreach (Settlement s in Settlement.All)
@@ -211,17 +211,17 @@ namespace CustomSpawns.Utils
 
         public static string IsolateMobilePartyStringID(MobileParty? mobileParty)
         {
-            if (mobileParty == null)
+            return IsolateMobilePartyStringID(mobileParty?.StringId);
+        }
+
+        public static string IsolateMobilePartyStringID(string? partyStringId)
+        {
+            if (string.IsNullOrEmpty(partyStringId))
             {
                 return string.Empty;
             }
 
-            var str = mobileParty.StringId;
-            if (string.IsNullOrEmpty(str))
-            {
-                return string.Empty;
-            }
-
+            var str = partyStringId!;
             if (str.Contains('_'))
             {
                 return str.Substring(0, str.LastIndexOf('_'));

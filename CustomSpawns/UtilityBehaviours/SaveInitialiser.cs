@@ -1,4 +1,5 @@
-﻿using System;
+﻿using CustomSpawns.Utils;
+using System;
 using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
 
@@ -11,7 +12,8 @@ namespace CustomSpawns.UtilityBehaviours
 
         public override void RegisterEvents()
         {
-            CampaignEvents.TickEvent.AddNonSerializedListener(this, TickBehaviour);
+            CampaignEvents.TickEvent.AddNonSerializedListener(this, a1 =>
+                SafeCallWrapper.SafeCall(TickBehaviour, a1, "SaveInitialiser.TickBehaviour"));
         }
 
         public override void SyncData(IDataStore dataStore) { }
@@ -28,7 +30,8 @@ namespace CustomSpawns.UtilityBehaviours
             _alreadyRun = true;
             foreach (var action in _actions)
             {
-                action();
+                // One failing callback must not keep the others from running.
+                SafeCallWrapper.SafeCall(action, "SaveInitialiser.RunCallbackOnFirstCampaignTick");
             }
         }
     }
