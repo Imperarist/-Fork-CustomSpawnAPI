@@ -351,7 +351,23 @@ namespace CustomSpawns.Diplomacy
             return _diplomacyModel.GetDefaultDiplomaticStance(faction1, faction2);
         }
 
+        /**
+         * A constant war holds whichever side is asked first. The rule that keeps the player from declaring war
+         * or peace on a Custom Spawns clan answers only with the player first, so a clan set to fight everyone
+         * would otherwise show as hostile while the native checks that put the player first (attacking a party,
+         * AI pursuit) see peace and declare the war on the player's behalf.
+         */
         public override bool IsAtConstantWar(IFaction attacker, IFaction enemy)
+        {
+            if (IsAtConstantWarAsked(attacker, enemy))
+            {
+                return true;
+            }
+
+            return attacker != null && enemy != null && IsAtConstantWarAsked(enemy, attacker);
+        }
+
+        private bool IsAtConstantWarAsked(IFaction attacker, IFaction enemy)
         {
             InvasionWarStance stance = _factionWarStanceProvider.FindStance(attacker, enemy);
             if (stance != InvasionWarStance.Policy)

@@ -8,6 +8,7 @@ Game Version: v1.5.7
 * Fix : The Peace dialogue consequence can be resolved (missing DialogueParams parameter).
 * Fix : Null guards in the Battle and Surrender dialogue consequences and in IsolateMobilePartyStringID.
 * Fix : Duplicate target factions in Diplomacy.xml keep the first entry instead of dropping the rest of the file.
+* Fix : A clan set to fight everyone is at war with the player whichever side is asked first, so its parties pursue the player and attacking them no longer declares the war.
 * Improvement: Every campaign event listener and dialogue condition/consequence reports its exception instead of crashing.
 * Improvement: A missing reward schema no longer opens a modal popup.
 ---------------------------------------------------------------------------------------------------
